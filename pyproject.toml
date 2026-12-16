@@ -1,0 +1,9 @@
+[project]
+name = "kilo-dashboard"
+version = "0.1.0"
+description = "Add your description here"
+requires-python = ">=3.13"
+dependencies = [
+    "django>=6.1.4",
+    "httpx>=0.29.0",
+]
