@@ -1,0 +1,221 @@
+{% extends "catalog/base.html" %}
+{% load static %}
+
+{% block title %}Kilo Model Index · {{ stats.total }} models{% endblock %}
+
+{% block content %}
+<main class="shell">
+
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero__lead">
+      <p class="eyebrow">Gateway catalogue</p>
+      <h1 id="hero-title" class="hero__title">
+        The model <em>ledger</em>
+      </h1>
+      <p class="hero__blurb">
+        {{ stats.total }} models across {{ stats.vendors }} vendors, priced per million tokens.
+        Search, filter, sort, and lift any row straight to your clipboard.
+      </p>
+    </div>
+
+    <dl class="tally" aria-label="Catalogue summary">
+      <div class="tally__item">
+        <dt>Models</dt>
+        <dd class="mono">{{ stats.total }}</dd>
+      </div>
+      <div class="tally__item">
+        <dt>Vendors</dt>
+        <dd class="mono">{{ stats.vendors }}</dd>
+      </div>
+      <div class="tally__item">
+        <dt>Free</dt>
+        <dd class="mono">{{ stats.free }}</dd>
+      </div>
+      <div class="tally__item">
+        <dt>Reasoning</dt>
+        <dd class="mono">{{ stats.reasoning }}</dd>
+      </div>
+      <div class="tally__item">
+        <dt>Median in</dt>
+        <dd class="mono">{{ stats.median_input }}</dd>
+      </div>
+      <div class="tally__item">
+        <dt>Max context</dt>
+        <dd class="mono">{{ stats.max_context }}</dd>
+      </div>
+    </dl>
+  </section>
+
+  {% if catalog.error %}
+  <p class="banner banner--warn" role="alert">
+    <strong>{% if catalog.stale %}Showing cached data.{% else %}Catalogue unavailable.{% endif %}</strong>
+    {{ catalog.error }}
+  </p>
+  {% endif %}
+
+  <section class="console" aria-label="Search and filters">
+    <div class="console__search">
+      <label class="field field--search">
+        <span class="field__label">Search</span>
+        <span class="field__control">
+          <svg class="field__icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <circle cx="8.5" cy="8.5" r="5.5"/>
+            <path d="M12.8 12.8 17 17" stroke-linecap="round"/>
+          </svg>
+          <input
+            type="search"
+            id="q"
+            name="q"
+            placeholder="claude, vision, 1M context, free…"
+            autocomplete="off"
+            spellcheck="false"
+            aria-describedby="q-hint">
+          <kbd class="field__kbd" aria-hidden="true">/</kbd>
+        </span>
+        <span class="field__hint" id="q-hint">Matches name, id, vendor, description, parameters and providers.</span>
+      </label>
+    </div>
+
+    <div class="console__row">
+      <label class="field field--select">
+        <span class="field__label">Vendor</span>
+        <select id="vendor">
+          <option value="">All vendors</option>
+          {% for vendor in facets.vendors %}
+          <option value="{{ vendor.value }}">{{ vendor.label }} · {{ vendor.count }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label class="field field--select">
+        <span class="field__label">Thinking</span>
+        <select id="reasoning">
+          <option value="">Any</option>
+          {% for option in facets.reasoning %}
+          {% if option.count %}
+          <option value="{{ option.value }}">{{ option.label }} · {{ option.count }}</option>
+          {% endif %}
+          {% endfor %}
+        </select>
+      </label>
+
+      <label class="field field--select">
+        <span class="field__label">Sort</span>
+        <select id="sort">
+          <option value="featured">Featured</option>
+          <option value="name">Name A→Z</option>
+          <option value="price-asc">Input price ↑</option>
+          <option value="price-desc">Input price ↓</option>
+          <option value="output-asc">Output price ↑</option>
+          <option value="output-desc">Output price ↓</option>
+          <option value="context-desc">Context ↓</option>
+          <option value="context-asc">Context ↑</option>
+          <option value="bench-desc">Terminal-Bench ↓</option>
+        </select>
+      </label>
+
+      <div class="field field--toggle">
+        <span class="field__label">View</span>
+        <div class="segmented" role="group" aria-label="Layout">
+          <button type="button" class="segmented__btn is-active" data-view="table" aria-pressed="true">Table</button>
+          <button type="button" class="segmented__btn" data-view="cards" aria-pressed="false">Cards</button>
+        </div>
+      </div>
+    </div>
+
+    <fieldset class="chips">
+      <legend class="field__label">Capabilities</legend>
+      {% for feature in facets.features %}
+      <label class="chip">
+        <input type="checkbox" name="feature" value="{{ feature.value }}">
+        <span class="chip__body">{{ feature.label }}<span class="chip__count mono">{{ feature.count }}</span></span>
+      </label>
+      {% endfor %}
+    </fieldset>
+
+    <div class="console__foot">
+      <p class="readout" id="readout" aria-live="polite">
+        <span class="mono" id="readout-count">{{ stats.total }}</span> of
+        <span class="mono">{{ stats.total }}</span> models
+      </p>
+      <div class="console__actions">
+        <button type="button" class="btn btn--ghost" id="reset">Reset</button>
+        <button type="button" class="btn" id="copy-view">Copy view</button>
+        <button type="button" class="btn" id="copy-json">Copy JSON</button>
+        <form method="post" action="{% url 'refresh' %}" class="inline-form">
+          {% csrf_token %}
+          <button type="submit" class="btn btn--ghost" title="Re-fetch from the gateway">Refresh</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section class="results" id="results" aria-labelledby="results-title">
+    <h2 class="visually-hidden" id="results-title">Model results</h2>
+
+    <div class="table-wrap" id="table-wrap" tabindex="0" role="region" aria-labelledby="results-title">
+      <table class="ledger" id="ledger">
+        <caption class="visually-hidden">
+          Models available on the Kilo gateway. Sortable columns use the buttons in the header.
+        </caption>
+        <colgroup>
+          <col class="c-model">
+          <col class="c-vendor">
+          <col class="c-price">
+          <col class="c-price">
+          <col class="c-context">
+          <col class="c-thinking">
+          <col class="c-modes">
+          <col class="c-bench">
+          <col class="c-actions">
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col" data-sort="name" data-type="text">
+              <button type="button" class="sort-btn">Model</button>
+            </th>
+            <th scope="col" data-sort="vendor" data-type="text">
+              <button type="button" class="sort-btn">Vendor</button>
+            </th>
+            <th scope="col" class="num" data-sort="price" data-type="number">
+              <button type="button" class="sort-btn">In&nbsp;/&nbsp;M</button>
+            </th>
+            <th scope="col" class="num" data-sort="output" data-type="number">
+              <button type="button" class="sort-btn">Out&nbsp;/&nbsp;M</button>
+            </th>
+            <th scope="col" class="num" data-sort="context" data-type="number">
+              <button type="button" class="sort-btn">Context</button>
+            </th>
+            <th scope="col" data-sort="reasoning" data-type="number">
+              <button type="button" class="sort-btn">Thinking</button>
+            </th>
+            <th scope="col">Modalities</th>
+            <th scope="col" class="num" data-sort="bench" data-type="number">
+              <button type="button" class="sort-btn">T-Bench</button>
+            </th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+
+    <div class="cards" id="cards" hidden></div>
+
+    <div class="empty" id="empty" hidden>
+      <p class="empty__title">Nothing in the ledger matches that.</p>
+      <p class="empty__hint">Try a broader term, or clear the filters.</p>
+      <button type="button" class="btn" id="empty-reset">Clear filters</button>
+    </div>
+
+    <noscript>
+      <p class="banner banner--warn">
+        This dashboard needs JavaScript to search and sort the catalogue.
+        The raw data is available at <a href="{% url 'models-json' %}">/api/models/</a>.
+      </p>
+    </noscript>
+  </section>
+</main>
+
+{{ index_payload|json_script:"model-index" }}
+{% endblock %}

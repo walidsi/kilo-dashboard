@@ -1,0 +1,19 @@
+[project]
+name = "kilo-dashboard"
+version = "0.1.0"
+description = "Dashboard for browsing models available on the Kilo AI gateway"
+requires-python = ">=3.12"
+dependencies = [
+    "django>=5.2,<6.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-django>=4.9",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "kilo.settings"
+python_files = ["test_*.py"]
+testpaths = ["tests"]
