@@ -1,0 +1,25 @@
+{
+  "providers": {
+    "explabs": {
+      "package": "@opencode/ai/providers/openai-compatible",
+      "name": "Experiential Labs",
+      "settings": {
+        "baseURL": "https://api.experientiallabs.ai/v1",
+        "apiKey": "xpl_6cb8744e71f8cf4f25aa2f24bca1c87a8fb32834"
+      },
+      "models": {
+        "ergo-1.0": {
+          "name": "ergo-1.0",
+          "limit": {
+            "context": 1048568,
+            "output": 131072
+          },
+          "cost": {
+            "input": 1.1,
+            "output": 3.3
+          }
+        }
+      }
+    }
+  }
+}

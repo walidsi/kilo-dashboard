@@ -1,0 +1,66 @@
+<header class="site-header">
+  <a class="brand" href="{% url 'catalog:dashboard' %}" aria-label="Kilo Model Atlas home">
+    <span class="brand-mark" aria-hidden="true">K</span>
+    <span class="brand-copy">
+      <strong>KILO / ATLAS</strong>
+      <small>Gateway model intelligence</small>
+    </span>
+  </a>
+  <div class="header-status">
+    <span class="status-pill">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span data-stat="total">{{ stats.total }}</span> models indexed
+    </span>
+    <form id="refresh-form" class="refresh-form" method="post" action="{% url 'catalog:refresh_api' %}">
+      {% csrf_token %}
+      <button class="button button-ghost" type="submit" id="refresh-button">
+        <span class="refresh-icon" aria-hidden="true">↻</span>
+        <span id="refresh-label">Refresh</span>
+      </button>
+    </form>
+  </div>
+</header>
+<section class="hero" aria-labelledby="page-title">
+  <div class="hero-copy">
+    <p class="eyebrow">AI GATEWAY · LIVE CATALOG</p>
+    <h1 id="page-title">Every model.<br><span>One clear signal.</span></h1>
+    <p class="hero-lede">Compare pricing, context, modalities, and thinking levels across the Kilo gateway. Search the field, then copy exactly the data you need.</p>
+    <p class="sync-line">
+      Last synced
+      <time id="last-sync" datetime="{{ snapshot.fetched_at }}">{{ snapshot.fetched_at|default:"not yet" }}</time>
+      <span id="stale-note" class="stale-note" {% if not snapshot.stale %}hidden{% endif %}>Showing the last good snapshot</span>
+    </p>
+  </div>
+  <dl class="hero-stats" aria-label="Catalog summary">
+    <div class="stat-card">
+      <dt>Models</dt>
+      <dd data-stat="total">{{ stats.total }}</dd>
+    </div>
+    <div class="stat-card">
+      <dt>Providers</dt>
+      <dd data-stat="providers">{{ stats.providers }}</dd>
+    </div>
+    <div class="stat-card">
+      <dt>Free</dt>
+      <dd data-stat="free">{{ stats.free }}</dd>
+    </div>
+    <div class="stat-card">
+      <dt>Reasoning</dt>
+      <dd data-stat="reasoning">{{ stats.reasoning }}</dd>
+    </div>
+    <div class="stat-card">
+      <dt>Vision</dt>
+      <dd data-stat="vision">{{ stats.vision }}</dd>
+    </div>
+    <div class="stat-card stat-card-wide">
+      <dt>Largest context</dt>
+      <dd data-stat="max_context">{{ stats.max_context }}</dd>
+    </div>
+  </dl>
+</section>
+{% if snapshot.error %}
+<div class="gateway-alert" role="alert">
+  <strong>Gateway notice</strong>
+  <span>{{ snapshot.error }}</span>
+</div>
+{% endif %}

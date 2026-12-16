@@ -1,0 +1,85 @@
+<section class="filter-panel" aria-labelledby="filter-title">
+  <div class="filter-heading">
+    <div>
+      <p class="section-kicker">01 / REFINE</p>
+      <h2 id="filter-title">Find your model</h2>
+    </div>
+    <button class="text-button" id="reset-filters" type="button" hidden>Reset all filters</button>
+  </div>
+  <div class="search-row">
+    <label class="search-box">
+      <span class="sr-only">Search models by name, ID, provider, or capability</span>
+      <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="6.5"></circle>
+        <path d="m16 16 4 4"></path>
+      </svg>
+      <input id="search-input" type="search" placeholder="Search name, ID, provider, capability…" autocomplete="off" spellcheck="false">
+      <kbd aria-hidden="true">/</kbd>
+    </label>
+    <label class="select-field">
+      <span>Provider</span>
+      <select id="provider-filter">
+        <option value="all">All providers</option>
+      </select>
+    </label>
+    <label class="select-field">
+      <span>Thinking</span>
+      <select id="thinking-filter">
+        <option value="all">Any thinking level</option>
+        <option value="reasoning">Reasoning capable</option>
+        <option value="no-reasoning">No reasoning controls</option>
+        <option value="minimal">Minimal</option>
+        <option value="low">Low</option>
+        <option value="medium">Medium</option>
+        <option value="high">High</option>
+        <option value="xhigh">Extra high</option>
+        <option value="max">Max</option>
+      </select>
+    </label>
+    <label class="select-field">
+      <span>Prompt price</span>
+      <select id="price-filter">
+        <option value="all">Any price</option>
+        <option value="free">Free only</option>
+        <option value="under-1">Under $1 / 1M</option>
+        <option value="under-5">Under $5 / 1M</option>
+        <option value="under-20">Under $20 / 1M</option>
+        <option value="over-20">$20+ / 1M</option>
+      </select>
+    </label>
+    <label class="select-field">
+      <span>Minimum context</span>
+      <select id="context-filter">
+        <option value="all">Any context</option>
+        <option value="32000">32K+</option>
+        <option value="128000">128K+</option>
+        <option value="256000">256K+</option>
+        <option value="500000">500K+</option>
+        <option value="1000000">1M+</option>
+      </select>
+    </label>
+  </div>
+  <fieldset class="chip-group">
+    <legend>Capabilities</legend>
+    <label class="filter-chip">
+      <input id="filter-reasoning" type="checkbox" value="reasoning">
+      <span>Reasoning</span>
+    </label>
+    <label class="filter-chip">
+      <input id="filter-vision" type="checkbox" value="vision">
+      <span>Vision</span>
+    </label>
+    <label class="filter-chip">
+      <input id="filter-tools" type="checkbox" value="tools">
+      <span>Tool use</span>
+    </label>
+    <label class="filter-chip">
+      <input id="filter-structured" type="checkbox" value="structured">
+      <span>Structured output</span>
+    </label>
+    <label class="filter-chip">
+      <input id="filter-free" type="checkbox" value="free">
+      <span>Free</span>
+    </label>
+  </fieldset>
+</section>
