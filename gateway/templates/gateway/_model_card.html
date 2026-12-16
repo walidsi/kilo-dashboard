@@ -1,0 +1,106 @@
+<article class="model" data-model-id="{{ m.id }}">
+  <header class="model-header">
+    <div class="model-meta-top">
+      <span class="provider-tag">{{ m.provider }}</span>
+      <div class="badges-right">
+        {% if m.pricing.is_free %}
+          <span class="badge badge-free">Free</span>
+        {% elif m.pricing.is_dynamic %}
+          <span class="badge badge-dynamic">Dynamic</span>
+        {% endif %}
+        {% if m.thinking.supported %}
+          <span class="badge badge-reasoning">Thinking</span>
+        {% endif %}
+      </div>
+    </div>
+    <h2 class="model-title">{{ m.name }}</h2>
+    <div class="model-id-row">
+      <code class="model-id-code" id="model-id-{{ forloop.counter }}">{{ m.id }}</code>
+      <span class="copy">
+        <button
+          type="button"
+          class="copy-button"
+          command="--copy"
+          commandfor="model-id-{{ forloop.counter }}"
+          aria-label="Copy model ID {{ m.id }}"
+        >
+          <span class="icon-copy" aria-hidden="true">Copy</span>
+          <span class="icon-check" aria-hidden="true">Done</span>
+        </button>
+        <span class="tip" role="status"></span>
+      </span>
+    </div>
+  </header>
+
+  {% if m.description %}
+    <p class="model-desc">{{ m.description }}</p>
+  {% endif %}
+
+  <div class="specs-grid">
+    <div class="spec-cell">
+      <span class="spec-label">Prompt / 1M</span>
+      <span class="spec-val">{{ m.pricing.prompt_display }}</span>
+    </div>
+    <div class="spec-cell">
+      <span class="spec-label">Output / 1M</span>
+      <span class="spec-val">{{ m.pricing.completion_display }}</span>
+    </div>
+    <div class="spec-cell">
+      <span class="spec-label">Context</span>
+      <span class="spec-val">{{ m.context_display }}</span>
+    </div>
+  </div>
+
+  <div class="tags-section">
+    {% if m.thinking.supported %}
+      <div class="tag-row">
+        <span class="tag-row-label">Thinking:</span>
+        {% for lvl in m.thinking.levels %}
+          <span class="chip chip-thinking">{{ lvl }}</span>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="tag-row">
+      <span class="tag-row-label">In:</span>
+      {% for mod in m.modalities.input %}
+        <span class="chip">{{ mod }}</span>
+      {% endfor %}
+      {% if m.capabilities.tools %}
+        <span class="chip">tools</span>
+      {% endif %}
+      {% if m.capabilities.structured_outputs %}
+        <span class="chip">json</span>
+      {% endif %}
+      {% if m.capabilities.web_search %}
+        <span class="chip">search</span>
+      {% endif %}
+      {% if m.capabilities.auto_routing %}
+        <span class="chip">auto-route</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <footer class="model-footer">
+    <span class="copy">
+      <button
+        type="button"
+        class="copy-button btn-sm"
+        command="--copy-summary"
+        data-model-id="{{ m.id }}"
+        aria-label="Copy summary for {{ m.name }}"
+      >
+        <span class="icon-copy" aria-hidden="true">Copy specs</span>
+        <span class="icon-check" aria-hidden="true">Copied</span>
+      </button>
+      <span class="tip" role="status"></span>
+    </span>
+    <button
+      type="button"
+      class="btn btn-sm"
+      data-inspect-model="{{ m.id }}"
+    >
+      Inspect JSON
+    </button>
+  </footer>
+</article>

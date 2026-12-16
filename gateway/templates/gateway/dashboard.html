@@ -1,0 +1,298 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Kilo Gateway — AI Model Index</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  >
+  <link rel="stylesheet" href="{% static 'gateway/dashboard.css' %}?v=20261212">
+</head>
+<body>
+  <div class="page-backdrop" aria-hidden="true"></div>
+
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <span class="brand-kicker">
+          <span class="live-dot" aria-hidden="true"></span>
+          Kilo AI Gateway Telemetry
+        </span>
+        <h1 class="brand-title">Model Index &amp; Pricing Explorer</h1>
+        <p class="brand-sub">
+          Live catalog from <code>GET https://ai-gateway.kilo.ai/api/v1/models</code>
+          {% if fetched_at %}
+            · Synced <span class="mono">{{ fetched_at|slice:":19" }}Z</span>
+            {% if from_cache %}(cached){% endif %}
+          {% endif %}
+        </p>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn" id="view-grid-btn" aria-pressed="true">Grid</button>
+        <button type="button" class="btn" id="view-table-btn" aria-pressed="false">Table</button>
+        <button type="button" class="btn" id="theme-toggle-btn">Dark mode</button>
+        <a href="?refresh=1" class="btn btn-primary">Refresh API</a>
+      </div>
+    </header>
+
+    {% if error %}
+      <div class="alert-banner" role="alert">
+        {{ error }}
+      </div>
+    {% endif %}
+
+    <section class="kpi-grid" aria-label="Gateway summary">
+      <button type="button" class="kpi-card" data-kpi-filter="all">
+        <span class="kpi-label">Total Models</span>
+        <span class="kpi-value">{{ stats.total_models }}</span>
+      </button>
+      <button type="button" class="kpi-card" data-kpi-filter="all">
+        <span class="kpi-label">Providers</span>
+        <span class="kpi-value">{{ stats.total_providers }}</span>
+      </button>
+      <button type="button" class="kpi-card" data-kpi-filter="free">
+        <span class="kpi-label">Free Tier</span>
+        <span class="kpi-value">{{ stats.free_models }}</span>
+      </button>
+      <button type="button" class="kpi-card" data-kpi-filter="reasoning">
+        <span class="kpi-label">Thinking / Reasoning</span>
+        <span class="kpi-value">{{ stats.reasoning_models }}</span>
+      </button>
+      <button type="button" class="kpi-card" data-kpi-filter="tools">
+        <span class="kpi-label">Tool Calling</span>
+        <span class="kpi-value">{{ stats.tools_models }}</span>
+      </button>
+    </section>
+
+    <section class="controls-panel" aria-label="Search, filter, and copy controls">
+      <div class="controls-row">
+        <div class="field search-field">
+          <label class="field-label" for="filter-search">Search models</label>
+          <div class="search-wrap">
+            <input
+              id="filter-search"
+              class="input"
+              type="search"
+              placeholder="Name, ID, provider, parameter..."
+              autocomplete="off"
+            >
+            <span class="search-kbd" aria-hidden="true">/</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="filter-provider">Provider</label>
+          <select id="filter-provider" class="select">
+            <option value="">All providers ({{ providers|length }})</option>
+            {% for p in providers %}
+              <option value="{{ p.name }}">{{ p.name }} ({{ p.count }})</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="filter-pricing">Pricing Tier</label>
+          <select id="filter-pricing" class="select">
+            <option value="">All pricing</option>
+            <option value="free">Free only ({{ stats.free_models }})</option>
+            <option value="paid">Paid fixed rate</option>
+            <option value="dynamic">Dynamic / Auto-route</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="filter-thinking">Thinking Level</label>
+          <select id="filter-thinking" class="select">
+            <option value="">Any thinking support</option>
+            <option value="any">Reasoning supported ({{ stats.reasoning_models }})</option>
+            <option value="none_supported">Non-reasoning only</option>
+            {% for t in thinking_levels %}
+              <option value="{{ t.name }}">Level: {{ t.name }} ({{ t.count }})</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="filter-modality">Input Modality</label>
+          <select id="filter-modality" class="select">
+            <option value="">All modalities</option>
+            {% for mod in modalities %}
+              <option value="{{ mod.name }}">{{ mod.name }} ({{ mod.count }})</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="controls-secondary">
+        <div class="cap-toggles" role="group" aria-label="Capability filters">
+          <button type="button" class="btn btn-sm" data-cap-filter="tools" aria-pressed="false">Tools</button>
+          <button type="button" class="btn btn-sm" data-cap-filter="structured" aria-pressed="false">Structured JSON</button>
+          <button type="button" class="btn btn-sm" data-cap-filter="search" aria-pressed="false">Web Search</button>
+          <button type="button" class="btn btn-sm" data-cap-filter="auto" aria-pressed="false">Auto-Router</button>
+          <button type="button" class="btn btn-sm" id="reset-filters">Reset</button>
+        </div>
+
+        <div class="bulk-actions">
+          <select id="filter-sort" class="select" aria-label="Sort models" style="width: auto; min-block-size: 28px; padding: 0.25rem 0.6rem; font-size: 0.8rem;">
+            <option value="default">Sort: Gateway Default</option>
+            <option value="price-asc">Sort: Prompt Price Low → High</option>
+            <option value="price-desc">Sort: Prompt Price High → Low</option>
+            <option value="context-desc">Sort: Context Largest</option>
+            <option value="name-asc">Sort: Name A → Z</option>
+          </select>
+
+          <span class="copy">
+            <button type="button" class="copy-button btn-sm" id="copy-filtered-ids" command="--copy-filtered-ids">
+              <span class="icon-copy" aria-hidden="true">Copy IDs</span>
+              <span class="icon-check" aria-hidden="true">Copied IDs</span>
+            </button>
+            <span class="tip" role="status"></span>
+          </span>
+
+          <span class="copy">
+            <button type="button" class="copy-button btn-sm" id="copy-filtered-csv" command="--copy-filtered-csv">
+              <span class="icon-copy" aria-hidden="true">Copy CSV</span>
+              <span class="icon-check" aria-hidden="true">Copied CSV</span>
+            </button>
+            <span class="tip" role="status"></span>
+          </span>
+
+          <span class="copy">
+            <button type="button" class="copy-button btn-sm" id="copy-filtered-json" command="--copy-filtered-json">
+              <span class="icon-copy" aria-hidden="true">Copy JSON</span>
+              <span class="icon-check" aria-hidden="true">Copied JSON</span>
+            </button>
+            <span class="tip" role="status"></span>
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <div class="results-bar">
+      <div class="results-count">
+        Showing <strong id="visible-count">{{ models|length }}</strong> of <strong id="total-count">{{ models|length }}</strong> models
+      </div>
+      <div class="mono" style="font-size: 0.78rem;">
+        Prices shown in USD per 1M tokens
+      </div>
+    </div>
+
+    <div class="empty-state" id="empty-state" hidden>
+      <h3>No matching models</h3>
+      <p>Try clearing your search query or relaxing one of the active filters.</p>
+      <button type="button" class="btn btn-primary" id="empty-reset">Reset all filters</button>
+    </div>
+
+    <main id="models-grid" class="models-grid">
+      {% for m in models %}
+        {% include "gateway/_model_card.html" %}
+      {% endfor %}
+    </main>
+
+    <div id="models-table-wrap" class="models-table-wrap" hidden>
+      <table class="models-table">
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th>ID</th>
+            <th>Context</th>
+            <th>Prompt / 1M</th>
+            <th>Output / 1M</th>
+            <th>Thinking Levels</th>
+            <th>Modalities</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="models-table-body">
+          {% for m in models %}
+            <tr class="model-row" data-model-id="{{ m.id }}">
+              <td>
+                <strong>{{ m.name }}</strong><br>
+                <span class="mono" style="font-size: 0.72rem; color: var(--text-muted);">{{ m.provider }}</span>
+              </td>
+              <td>
+                <div style="display: flex; align-items: center; gap: 0.4rem;">
+                  <code class="mono" id="tbl-id-{{ forloop.counter }}" style="font-size: 0.78rem;">{{ m.id }}</code>
+                  <span class="copy">
+                    <button
+                      type="button"
+                      class="copy-button"
+                      command="--copy"
+                      commandfor="tbl-id-{{ forloop.counter }}"
+                      aria-label="Copy model ID {{ m.id }}"
+                    >
+                      <span class="icon-copy" aria-hidden="true">Copy</span>
+                      <span class="icon-check" aria-hidden="true">Done</span>
+                    </button>
+                    <span class="tip" role="status"></span>
+                  </span>
+                </div>
+              </td>
+              <td class="mono">{{ m.context_display }}</td>
+              <td class="mono">{{ m.pricing.prompt_display }}</td>
+              <td class="mono">{{ m.pricing.completion_display }}</td>
+              <td>
+                {% if m.thinking.supported %}
+                  {% for lvl in m.thinking.levels %}
+                    <span class="chip chip-thinking">{{ lvl }}</span>
+                  {% endfor %}
+                {% else %}
+                  <span style="color: var(--text-muted);">—</span>
+                {% endif %}
+              </td>
+              <td class="mono" style="font-size: 0.76rem;">
+                {{ m.modalities.input|join:", " }}
+              </td>
+              <td>
+                <button type="button" class="btn btn-sm" data-inspect-model="{{ m.id }}">Inspect</button>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <dialog id="model-inspector" closedby="any" aria-labelledby="inspector-title">
+    <div class="dialog-head">
+      <div>
+        <h2 id="inspector-title">Model Details</h2>
+        <code class="mono" id="inspector-id" style="font-size: 0.8rem; color: var(--text-secondary);"></code>
+      </div>
+      <form method="dialog">
+        <button class="btn btn-sm" value="close" autofocus>Close</button>
+      </form>
+    </div>
+    <div class="dialog-body">
+      <p id="inspector-desc" style="margin: 0; color: var(--text-secondary);"></p>
+      <div class="specs-grid" id="inspector-specs"></div>
+      <div style="display: flex; align-items: center; justify-content: space-between;">
+        <span class="field-label">Raw Gateway Payload</span>
+        <span class="copy">
+          <button type="button" class="copy-button btn-sm" command="--copy" commandfor="inspector-json" aria-label="Copy raw JSON">
+            <span class="icon-copy" aria-hidden="true">Copy Raw JSON</span>
+            <span class="icon-check" aria-hidden="true">Copied</span>
+          </button>
+          <span class="tip" role="status"></span>
+        </span>
+      </div>
+      <pre class="dialog-json"><code id="inspector-json"></code></pre>
+    </div>
+    <div class="dialog-foot">
+      <form method="dialog">
+        <button class="btn" value="close">Done</button>
+      </form>
+    </div>
+  </dialog>
+
+  {{ models|json_script:"kilo-models-data" }}
+  <script src="{% static 'gateway/dashboard.js' %}?v=20261212"></script>
+</body>
+</html>
