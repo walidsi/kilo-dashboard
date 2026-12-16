@@ -1,0 +1,197 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>Kilo Index — Gateway model catalog</title>
+  <link rel="stylesheet" href="{% static 'catalog/dashboard.css' %}?v=7">
+  <script src="{% static 'catalog/dashboard.js' %}?v=7" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#catalog-heading">Skip to model catalog</a>
+  <header class="masthead">
+    <a class="wordmark" href="/" aria-label="Kilo Index home">
+      <span class="wordmark-mark" aria-hidden="true">K/</span>
+      <span>Kilo <span>Index</span></span>
+    </a>
+    <p class="masthead-note">A field guide to the gateway</p>
+    <a class="source-link" href="https://ai-gateway.kilo.ai/api/v1/models" target="_blank" rel="noreferrer">
+      Source API <span aria-hidden="true">↗</span>
+    </a>
+  </header>
+
+  <main class="page-shell">
+    <section class="intro" aria-labelledby="page-title">
+      <div class="intro-copy">
+        <p class="eyebrow"><span class="live-dot" aria-hidden="true"></span> LIVE GATEWAY INDEX</p>
+        <h1 id="page-title">Find the right <em>model.</em></h1>
+        <p class="intro-description">Compare gateway models by capability, context window, and cost.</p>
+      </div>
+      <div class="intro-stats" aria-label="Catalog summary">
+        <div class="stat-block">
+          <span class="stat-value" id="total-count">{{ display_models|length }}</span>
+          <span class="stat-label">models indexed</span>
+        </div>
+        <div class="stat-block">
+          <span class="stat-value">{{ free_count }}</span>
+          <span class="stat-label">marked free</span>
+        </div>
+        <div class="stat-block">
+          <span class="stat-value">{{ reasoning_count }}</span>
+          <span class="stat-label">reasoning ready</span>
+        </div>
+      </div>
+    </section>
+
+    {% if error %}
+    <section class="notice notice-error" role="alert">
+      <div>
+        <p class="eyebrow">CATALOG UNAVAILABLE</p>
+        <h2>We couldn't reach the gateway.</h2>
+        <p>{{ error }}</p>
+      </div>
+      <a class="button button-dark" href="?refresh=1">Try again <span aria-hidden="true">↗</span></a>
+    </section>
+    {% else %}
+    <section class="catalog-section" aria-labelledby="catalog-heading">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">THE DIRECTORY</p>
+          <h2 id="catalog-heading">Available models <span class="heading-count" id="visible-count" aria-live="polite">{{ display_models|length }}</span></h2>
+        </div>
+        <div class="data-actions">
+          {% if fetched_at %}
+          <p class="updated-label">Updated <time datetime="{{ fetched_at|date:'c' }}">{{ fetched_at|date:'M j, H:i' }} UTC</time></p>
+          {% endif %}
+          <a class="button button-outline" href="?refresh=1">Refresh data <span aria-hidden="true">↻</span></a>
+          <button class="button button-accent" id="copy-json" type="button">Copy filtered JSON <span aria-hidden="true">↗</span></button>
+        </div>
+      </div>
+
+      <search class="filter-panel" aria-label="Catalog search and filters">
+        <form id="filters" action="" method="get" aria-label="Search and filter models">
+          <fieldset class="filter-controls">
+            <legend class="visually-hidden">Search and filter models</legend>
+            <div class="search-field">
+              <label for="model-search">Search models</label>
+              <span class="search-icon" aria-hidden="true">⌕</span>
+              <input id="model-search" name="q" type="search" placeholder="Name, ID, capability..." autocomplete="off" autocapitalize="none" spellcheck="false">
+            </div>
+            <div class="filter-field">
+              <label for="provider-filter">Provider</label>
+              <select id="provider-filter" name="provider">
+                <option value="">All providers</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="price-filter">Pricing</label>
+              <select id="price-filter" name="price">
+                <option value="">Any pricing</option>
+                <option value="free">Free</option>
+                <option value="paid">Paid</option>
+                <option value="unknown">Not listed</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="modality-filter">Input type</label>
+              <select id="modality-filter" name="modality">
+                <option value="">Any modality</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="reasoning-filter">Reasoning</label>
+              <select id="reasoning-filter" name="reasoning">
+                <option value="">Any</option>
+                <option value="yes">Available</option>
+                <option value="no">Not listed</option>
+              </select>
+            </div>
+          </fieldset>
+          <button class="reset-button" id="reset-filters" type="reset">Reset filters</button>
+        </form>
+        <div class="active-filters" id="active-filters" aria-label="Active filters" hidden></div>
+      </search>
+
+      <p class="status-line" id="copy-status" role="status" aria-live="polite"></p>
+      <div class="catalog-sort">
+        <label for="catalog-sort">Sort by</label>
+        <select id="catalog-sort" name="sort">
+          <option value="name">Model name</option>
+          <option value="provider">Provider</option>
+          <option value="context">Context size</option>
+          <option value="inputRate">Input rate</option>
+          <option value="outputRate">Output rate</option>
+        </select>
+      </div>
+      <div class="table-scroll" role="region" aria-label="Model catalog table" tabindex="0">
+        <table class="model-table">
+          <caption class="visually-hidden">Models available through the Kilo Gateway. Rates are shown as returned by the API.</caption>
+          <thead>
+            <tr>
+              <th scope="col"><button class="sort-button" type="button" data-sort="name">Model <span aria-hidden="true">↕</span></button></th>
+              <th scope="col"><button class="sort-button" type="button" data-sort="provider">Provider <span aria-hidden="true">↕</span></button></th>
+              <th scope="col">Input / output</th>
+              <th scope="col"><button class="sort-button" type="button" data-sort="context">Context <span aria-hidden="true">↕</span></button></th>
+              <th scope="col"><button class="sort-button" type="button" data-sort="inputRate">Input rate <span aria-hidden="true">↕</span></button></th>
+              <th scope="col"><button class="sort-button" type="button" data-sort="outputRate">Output rate <span aria-hidden="true">↕</span></button></th>
+              <th scope="col">Thinking</th>
+              <th scope="col"><span class="visually-hidden">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody id="model-rows">
+            {% for model in display_models %}
+            <tr data-index="{{ model.index }}" data-id="{{ model.id }}" data-name="{{ model.name }}" data-provider="{{ model.provider }}" data-context="{{ model.context_length|default_if_none:'' }}" data-input-rate="{{ model.input_rate|default_if_none:'' }}" data-output-rate="{{ model.output_rate|default_if_none:'' }}" data-reasoning="{{ model.supports_reasoning|yesno:'yes,no' }}">
+              <th class="model-cell" scope="row">
+                <span class="model-name">{{ model.name }}</span>
+                <code class="model-id">{{ model.id }}</code>
+                {% if model.description %}<span class="model-description">{{ model.description }}</span>{% endif %}
+              </th>
+              <td><span class="provider-tag">{{ model.provider }}</span></td>
+              <td>
+                <span class="modality-value">{{ model.input_modalities|join:", "|default:"—" }}</span>
+                <span class="modality-arrow" aria-hidden="true">→</span>
+                <span class="modality-value">{{ model.output_modalities|join:", "|default:"—" }}</span>
+              </td>
+              <td class="numeric-cell">{% if model.context_length %}{{ model.context_length }}{% else %}<span class="muted-value">—</span>{% endif %}</td>
+              <td class="numeric-cell rate-cell">{{ model.input_rate|default:"—" }}</td>
+              <td class="numeric-cell rate-cell">{{ model.output_rate|default:"—" }}</td>
+              <td>{% if model.supports_reasoning %}<span class="reasoning-tag">Available</span>{% else %}<span class="muted-value">—</span>{% endif %}</td>
+              <td class="action-cell">
+                <button class="inspect-model" type="button" data-inspect-index="{{ model.index }}" aria-haspopup="dialog">Inspect</button>
+                <button class="copy-id" type="button" data-copy-index="{{ model.index }}" aria-label="Copy {{ model.id }} model ID">Copy ID</button>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td class="empty-row" colspan="8">No model records are available right now.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="model-cards" id="model-cards" aria-label="Model catalog cards"></div>
+      <p class="empty-state" id="empty-state" hidden>No models match those filters. Try broadening your search.</p>
+      <p class="table-footnote">Rates are displayed exactly as provided by the API. Reasoning indicates a supported reasoning parameter; it does not imply a particular reasoning level.</p>
+    </section>
+    {% endif %}
+
+    <footer class="page-footer">
+      <p><span class="footer-mark" aria-hidden="true">K/</span> An independent field guide to the Kilo Gateway.</p>
+      <p>Data source <a href="https://ai-gateway.kilo.ai/api/v1/models" target="_blank" rel="noreferrer">ai-gateway.kilo.ai ↗</a></p>
+    </footer>
+  </main>
+  {{ models|json_script:"model-data" }}
+  <dialog class="model-panel" id="model-panel" aria-labelledby="panel-title">
+    <div class="model-panel-header">
+      <div>
+        <p class="eyebrow">MODEL DETAILS</p>
+        <h2 id="panel-title">Model</h2>
+        <code id="panel-model-id"></code>
+      </div>
+      <button class="panel-close" id="panel-close" type="button" aria-label="Close model details">×</button>
+    </div>
+    <div class="model-panel-body" id="panel-content"></div>
+    <pre class="panel-json" id="panel-json" role="region" aria-label="Complete model JSON" tabindex="0"><code></code></pre>
+  </dialog>
+</body>
+</html>
