@@ -1,0 +1,239 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kilo Gateway // Model Telemetry</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'models_dashboard/dashboard.css' %}">
+</head>
+<body>
+  <a href="#models-grid" class="skip-link">Skip to models</a>
+
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <p class="eyebrow">AI-GATEWAY.KILO.AI / V1 / MODELS</p>
+          <h1>Kilo Gateway</h1>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" id="copy-visible-json" class="btn btn-ghost" title="Copy filtered models as JSON">
+          Copy JSON
+        </button>
+        <button type="button" id="copy-visible-csv" class="btn btn-ghost" title="Copy filtered models as CSV">
+          Copy CSV
+        </button>
+        <a href="?refresh=1" class="btn btn-accent" id="refresh-btn">
+          Refresh Live
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    {% if error %}
+    <div class="alert-banner" role="alert">
+      <strong>Gateway Notice:</strong> {{ error }}
+    </div>
+    {% endif %}
+
+    <section class="stats-strip" aria-label="Gateway summary">
+      <div class="stat-card">
+        <span class="stat-label">Total Models</span>
+        <strong class="stat-value" id="stat-total">{{ stats.total }}</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Showing</span>
+        <strong class="stat-value stat-accent" id="stat-visible">{{ stats.total }}</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Providers</span>
+        <strong class="stat-value">{{ stats.providers }}</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Thinking / Reasoning</span>
+        <strong class="stat-value">{{ stats.reasoning }}</strong>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Free Tier</span>
+        <strong class="stat-value">{{ stats.free }}</strong>
+      </div>
+    </section>
+
+    <section class="controls-panel" aria-label="Search and filter models">
+      <div class="search-row">
+        <div class="search-field">
+          <label for="search-input" class="visually-hidden">Search models</label>
+          <input
+            type="search"
+            id="search-input"
+            class="input-search"
+            placeholder="Search by name, model ID, provider, or description..."
+            autocomplete="off"
+          >
+          <kbd class="search-kbd" aria-hidden="true">/</kbd>
+        </div>
+
+        <div class="select-group">
+          <label for="provider-filter" class="field-label">Provider</label>
+          <select id="provider-filter" class="input-select">
+            <option value="">All providers ({{ stats.providers }})</option>
+            {% for p in providers %}
+            <option value="{{ p.name }}">{{ p.name }} ({{ p.count }})</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="select-group">
+          <label for="thinking-filter" class="field-label">Thinking</label>
+          <select id="thinking-filter" class="input-select">
+            <option value="">Any thinking</option>
+            <option value="__yes__">Supports thinking</option>
+            <option value="__no__">No thinking</option>
+            {% for lvl in thinking_levels %}
+            <option value="{{ lvl }}">Level: {{ lvl }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="select-group">
+          <label for="sort-select" class="field-label">Sort</label>
+          <select id="sort-select" class="input-select">
+            <option value="default">Gateway order</option>
+            <option value="name_asc">Name (A–Z)</option>
+            <option value="prompt_asc">Prompt price (low–high)</option>
+            <option value="prompt_desc">Prompt price (high–low)</option>
+            <option value="context_desc">Context (largest)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <div class="chip-group" role="group" aria-label="Quick capability filters">
+          <button type="button" class="chip" data-toggle="free" aria-pressed="false">Free only</button>
+          <button type="button" class="chip" data-toggle="reasoning" aria-pressed="false">Thinking</button>
+          <button type="button" class="chip" data-toggle="tools" aria-pressed="false">Tools</button>
+          <button type="button" class="chip" data-toggle="vision" aria-pressed="false">Vision</button>
+          <button type="button" class="chip" data-toggle="auto" aria-pressed="false">Auto-routing</button>
+        </div>
+
+        <div class="view-actions">
+          <button type="button" id="reset-filters" class="btn-link">Reset filters</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="results-meta">
+      <p id="results-summary" aria-live="polite">Showing {{ stats.total }} models</p>
+      <p class="price-unit">Pricing shown per 1M tokens (USD)</p>
+    </div>
+
+    <section id="models-grid" class="models-grid" aria-label="Model catalog">
+      {% for m in models_data %}
+      <article class="model" data-id="{{ m.id }}">
+        <div class="model-head">
+          <div class="model-identity">
+            <span class="provider-pill">{{ m.provider }}</span>
+            {% if m.is_free %}<span class="badge badge-free">FREE</span>{% endif %}
+            {% if m.is_auto_routing %}<span class="badge badge-auto">AUTO</span>{% endif %}
+          </div>
+          <button type="button" class="icon-btn copy-id-btn" data-copy-id="{{ m.id }}" title="Copy model ID">
+            Copy ID
+          </button>
+        </div>
+
+        <h2 class="model-name">{{ m.name }}</h2>
+        <p class="model-id"><code>{{ m.id }}</code></p>
+
+        <div class="metrics-row">
+          <div class="metric">
+            <span class="metric-label">Input / 1M</span>
+            <span class="metric-val">{{ m.prompt_display }}</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Output / 1M</span>
+            <span class="metric-val">{{ m.completion_display }}</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Context</span>
+            <span class="metric-val">{{ m.context_display }}</span>
+          </div>
+        </div>
+
+        <div class="thinking-row">
+          <span class="thinking-label">Thinking:</span>
+          {% if m.thinking_levels %}
+          <span class="thinking-levels">
+            {% for lvl in m.thinking_levels %}
+            <span class="level-tag">{{ lvl }}</span>
+            {% endfor %}
+          </span>
+          {% elif m.has_reasoning %}
+          <span class="level-tag level-supported">supported</span>
+          {% else %}
+          <span class="thinking-none">none</span>
+          {% endif %}
+        </div>
+
+        <div class="modality-row">
+          <span class="thinking-label">Inputs:</span>
+          <span class="thinking-levels">
+            {% for mod in m.input_modalities %}
+            <span class="modality-tag">{{ mod }}</span>
+            {% endfor %}
+          </span>
+        </div>
+
+        <div class="model-foot">
+          <div class="caps">
+            {% if m.supports_tools %}<span class="cap-tag">tools</span>{% endif %}
+            {% if m.supports_vision %}<span class="cap-tag">vision</span>{% endif %}
+            {% if m.cache_read_per_m is not None %}<span class="cap-tag">cache</span>{% endif %}
+          </div>
+          <div class="card-actions">
+            <button type="button" class="btn-mini copy-json-btn" data-copy-json="{{ m.id }}">JSON</button>
+            <button type="button" class="btn-mini details-btn" data-details="{{ m.id }}">Details</button>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </section>
+
+    <div id="empty-state" class="empty-state" hidden>
+      <h2>No models match your filters</h2>
+      <p>Try clearing a capability chip or broadening your search query.</p>
+      <button type="button" id="empty-reset" class="btn btn-accent">Reset all filters</button>
+    </div>
+  </main>
+
+  <dialog id="model-dialog" class="model-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-header">
+      <div>
+        <p class="eyebrow" id="dialog-provider"></p>
+        <h2 id="dialog-title"></h2>
+        <p class="dialog-id"><code id="dialog-id"></code></p>
+      </div>
+      <button type="button" id="dialog-close" class="icon-btn" aria-label="Close details">Close</button>
+    </div>
+    <div class="dialog-body" id="dialog-body"></div>
+    <div class="dialog-footer">
+      <button type="button" id="dialog-copy-id" class="btn btn-ghost">Copy Model ID</button>
+      <button type="button" id="dialog-copy-json" class="btn btn-accent">Copy Full JSON</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  {{ models_data|json_script:"kilo-models-data" }}
+  <script src="{% static 'models_dashboard/dashboard.js' %}" defer></script>
+</body>
+</html>
