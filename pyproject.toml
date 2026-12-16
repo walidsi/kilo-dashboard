@@ -1,0 +1,14 @@
+[project]
+name = "kilo-dashboard"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Walid Ismail", email = "walidsi@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "django>=6.1.3",
+    "whitenoise>=6.7.0",
+    "certifi>=2024.8.30",
+]
