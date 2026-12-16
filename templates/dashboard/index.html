@@ -1,0 +1,35 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="Browse, filter and copy every model available on the Kilo AI Gateway.">
+  <title>Kilo Model Atlas — Gateway model index</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&amp;family=DM+Mono:wght@400;500&amp;family=DM+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'dashboard/app.css' %}?v=20261123f">
+</head>
+<body>
+  <a class="skip-link" href="#results">Skip to models</a>
+
+  {% include "dashboard/partials/header.html" %}
+
+  <main class="shell">
+    {% include "dashboard/partials/hero.html" %}
+    {% include "dashboard/partials/stats.html" %}
+    {% include "dashboard/partials/controls.html" %}
+    {% include "dashboard/partials/table.html" %}
+  </main>
+
+  <footer class="site-footer">
+    <span>KILO / MODEL ATLAS</span>
+    <span>Built from the public <a href="{{ catalog.source_url }}" target="_blank" rel="noopener noreferrer">gateway endpoint ↗</a></span>
+  </footer>
+
+  {% include "dashboard/partials/dialog.html" %}
+  {{ catalog.models|json_script:"catalog-data" }}
+  <script src="{% static 'dashboard/app.js' %}?v=20261123f" defer></script>
+</body>
+</html>

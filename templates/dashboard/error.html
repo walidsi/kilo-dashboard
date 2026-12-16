@@ -1,0 +1,20 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gateway unavailable — Kilo Model Atlas</title>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&amp;family=DM+Sans:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'dashboard/app.css' %}?v=20261123f">
+</head>
+<body class="error-page">
+  <main class="error-card">
+    <p class="eyebrow">SIGNAL LOST</p>
+    <h1>The gateway is unreachable.</h1>
+    <p>{{ message }}</p>
+    <p class="muted">No cached snapshot was available. Check your connection and try again.</p>
+    <a class="btn btn-primary" href="{{ source_url }}" target="_blank" rel="noopener noreferrer">Open gateway endpoint ↗</a>
+    <form action="{% url 'dashboard:refresh' %}" method="post">{% csrf_token %}<button class="btn" type="submit">Retry</button></form>
+  </main>
+</body>
+</html>

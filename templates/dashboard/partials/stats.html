@@ -1,0 +1,32 @@
+<section class="stats" aria-label="Catalog at a glance">
+  <article class="stat-card stat-primary">
+    <div class="stat-top"><span class="stat-icon" aria-hidden="true">◈</span><span class="stat-label">Models indexed</span></div>
+    <p class="stat-value">{{ catalog.stats.total }}</p>
+    <p class="stat-note">across the gateway</p>
+  </article>
+  <article class="stat-card">
+    <div class="stat-top"><span class="stat-icon" aria-hidden="true">⬡</span><span class="stat-label">Providers</span></div>
+    <p class="stat-value">{{ catalog.stats.providers }}</p>
+    <p class="stat-note">distinct model families</p>
+  </article>
+  <article class="stat-card">
+    <div class="stat-top"><span class="stat-icon" aria-hidden="true">✦</span><span class="stat-label">Free to use</span></div>
+    <p class="stat-value">{{ catalog.stats.free }}</p>
+    <p class="stat-note">no credits required</p>
+  </article>
+  <article class="stat-card">
+    <div class="stat-top"><span class="stat-icon" aria-hidden="true">⌁</span><span class="stat-label">Reasoning</span></div>
+    <p class="stat-value">{{ catalog.stats.reasoning }}</p>
+    <p class="stat-note">configurable thinking</p>
+  </article>
+  <article class="stat-card">
+    <div class="stat-top"><span class="stat-icon" aria-hidden="true">⇥</span><span class="stat-label">Largest context</span></div>
+    <p class="stat-value">{{ catalog.stats.max_context }}</p>
+    <p class="stat-note">tokens in a single window</p>
+  </article>
+  <article class="stat-card">
+    <div class="stat-top"><span class="stat-icon" aria-hidden="true">⌘</span><span class="stat-label">Avg. input price</span></div>
+    <p class="stat-value">{{ catalog.stats.avg_price }}</p>
+    <p class="stat-note">per 1M tokens</p>
+  </article>
+</section>
