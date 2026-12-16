@@ -1,0 +1,609 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Kilo AI Gateway — Model Catalog Dashboard</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('kilo-dashboard-theme');
+        if (saved === 'light' || saved === 'dark') {
+          var meta = document.querySelector('meta[name="color-scheme"]');
+          if (meta) meta.setAttribute('content', saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="{% static 'models_catalog/dashboard.css' %}">
+  <script src="{% static 'models_catalog/dashboard.js' %}" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <form class="sr-only" aria-hidden="true">{% csrf_token %}</form>
+
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+            <path d="M2 17l10 5 10-5"/>
+            <path d="M2 12l10 5 10-5"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Kilo AI Gateway Catalog</h1>
+          <p class="brand-subtitle">
+            <span>Models, pricing, context limits &amp; thinking capabilities</span>
+            <span class="endpoint-pill">{{ catalog.source_url }}</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span class="status-badge" id="status-badge" data-status="{{ catalog.status }}">
+          {% if catalog.status == 'live' %}Live{% elif catalog.status == 'stale' %}Cached (Stale){% else %}Offline{% endif %}
+        </span>
+
+        <button type="button" class="btn theme-toggle" id="theme-toggle-btn" aria-label="Toggle color theme">
+          <span class="theme-when-light">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+            Dark
+          </span>
+          <span class="theme-when-dark">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="5"/>
+              <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+            </svg>
+            Light
+          </span>
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-primary"
+          id="refresh-catalog-btn"
+          data-refresh-url="{% url 'models_catalog:api_refresh' %}"
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <polyline points="23 4 23 10 17 10"/>
+            <polyline points="1 20 1 14 7 14"/>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+          </svg>
+          Refresh
+        </button>
+
+        <a
+          class="btn"
+          id="export-csv-link"
+          href="{% url 'models_catalog:api_export' %}?format=csv"
+          data-base-url="{% url 'models_catalog:api_export' %}"
+        >CSV</a>
+        <a
+          class="btn"
+          id="export-json-link"
+          href="{% url 'models_catalog:api_export' %}?format=json"
+          data-base-url="{% url 'models_catalog:api_export' %}"
+        >JSON</a>
+      </div>
+    </header>
+
+    <div
+      class="alert-banner"
+      id="alert-banner"
+      role="status"
+      data-kind="{% if catalog.status == 'error' %}error{% else %}warn{% endif %}"
+      {% if not catalog.error %}hidden{% endif %}
+    >
+      <span id="alert-banner-text">{{ catalog.error }}</span>
+      <button type="button" class="btn btn-sm" id="retry-fetch-btn">Retry</button>
+    </div>
+
+    <section class="kpi-grid" aria-label="Catalog summary">
+      <div class="kpi-card">
+        <span class="kpi-label">Total Models</span>
+        <span class="kpi-value num" id="kpi-total">{{ facets.total_count }}</span>
+        <span class="kpi-sub" id="kpi-providers">{{ facets.providers|length }} providers</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Free Tier</span>
+        <span class="kpi-value num" id="kpi-free">{{ facets.free_count }}</span>
+        <span class="kpi-sub">$0.00 prompt &amp; completion</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Reasoning</span>
+        <span class="kpi-value num" id="kpi-reasoning">{{ facets.reasoning_count }}</span>
+        <span class="kpi-sub">Effort &amp; toggle thinking</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Multimodal</span>
+        <span class="kpi-value num" id="kpi-multimodal">{{ facets.multimodal_count }}</span>
+        <span class="kpi-sub">Image, audio, video, or PDF</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Tool Calling</span>
+        <span class="kpi-value num" id="kpi-tools">{{ facets.tools_count }}</span>
+        <span class="kpi-sub">Function / tool use</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">No Training</span>
+        <span class="kpi-value num" id="kpi-no-train">{{ facets.no_train_count }}</span>
+        <span class="kpi-sub">mayTrainOnYourPrompts = false</span>
+      </div>
+    </section>
+
+    <section class="controls-panel" aria-label="Search and filters">
+      <form id="filters-form" method="get" action="{% url 'models_catalog:dashboard' %}">
+        <input type="hidden" name="level" id="filter-level" value="{{ initial_filters.level }}">
+        <input type="hidden" name="view" id="filter-view" value="{{ initial_view }}">
+
+        <div class="search-row">
+          <div class="search-box">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <label for="filter-q" class="sr-only">Search models</label>
+            <input
+              type="search"
+              class="search-input"
+              id="filter-q"
+              name="q"
+              value="{{ initial_filters.q }}"
+              placeholder="Search model name, ID, provider, parameter, or description…"
+              autocomplete="off"
+            >
+            <kbd class="search-kbd" aria-hidden="true">/</kbd>
+          </div>
+
+          <div class="view-switcher" role="group" aria-label="Display mode">
+            <button
+              type="button"
+              class="btn"
+              id="view-table-btn"
+              data-view="table"
+              aria-pressed="{% if initial_view != 'cards' %}true{% else %}false{% endif %}"
+            >Table</button>
+            <button
+              type="button"
+              class="btn"
+              id="view-cards-btn"
+              data-view="cards"
+              aria-pressed="{% if initial_view == 'cards' %}true{% else %}false{% endif %}"
+            >Cards</button>
+          </div>
+
+          <button type="button" class="btn btn-ghost" id="reset-filters-btn">Reset</button>
+          <noscript>
+            <button type="submit" class="btn btn-primary">Apply</button>
+          </noscript>
+        </div>
+
+        <div class="filters-grid" style="margin-top: 0.75rem;">
+          <div class="filter-field">
+            <label for="filter-provider">Provider</label>
+            <select class="filter-select" id="filter-provider" name="provider">
+              <option value="">All providers ({{ facets.providers|length }})</option>
+              {% for p in facets.providers %}
+                <option value="{{ p.name }}" {% if initial_filters.provider == p.name %}selected{% endif %}>
+                  {{ p.name }} ({{ p.count }})
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="filter-field">
+            <label for="filter-pricing">Pricing</label>
+            <select class="filter-select" id="filter-pricing" name="pricing">
+              <option value="">All tiers</option>
+              <option value="free" {% if initial_filters.pricing == 'free' %}selected{% endif %}>Free only</option>
+              <option value="paid" {% if initial_filters.pricing == 'paid' %}selected{% endif %}>Paid (fixed)</option>
+              <option value="under1" {% if initial_filters.pricing == 'under1' %}selected{% endif %}>Prompt &le; $1 / 1M</option>
+              <option value="under5" {% if initial_filters.pricing == 'under5' %}selected{% endif %}>Prompt &le; $5 / 1M</option>
+              <option value="dynamic" {% if initial_filters.pricing == 'dynamic' %}selected{% endif %}>Dynamic router</option>
+            </select>
+          </div>
+
+          <div class="filter-field">
+            <label for="filter-thinking">Reasoning</label>
+            <select class="filter-select" id="filter-thinking" name="thinking">
+              <option value="">All models</option>
+              <option value="yes" {% if initial_filters.thinking == 'yes' %}selected{% endif %}>Thinking supported</option>
+              <option value="no" {% if initial_filters.thinking == 'no' %}selected{% endif %}>Standard only</option>
+            </select>
+          </div>
+
+          <div class="filter-field">
+            <label for="filter-modality">Modality</label>
+            <select class="filter-select" id="filter-modality" name="modality">
+              <option value="">All modalities</option>
+              {% for mod in facets.input_modalities %}
+                <option value="{{ mod.name }}" {% if initial_filters.modality == mod.name %}selected{% endif %}>
+                  {{ mod.name }} ({{ mod.count }})
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="filter-field">
+            <label for="filter-capability">Capability</label>
+            <select class="filter-select" id="filter-capability" name="capability">
+              <option value="">Any capability</option>
+              <option value="tools" {% if initial_filters.capability == 'tools' %}selected{% endif %}>Tool calling</option>
+              <option value="structured_outputs" {% if initial_filters.capability == 'structured_outputs' %}selected{% endif %}>Structured outputs</option>
+              <option value="web_search" {% if initial_filters.capability == 'web_search' %}selected{% endif %}>Web search</option>
+              <option value="logprobs" {% if initial_filters.capability == 'logprobs' %}selected{% endif %}>Logprobs</option>
+            </select>
+          </div>
+
+          <div class="filter-field">
+            <label for="filter-privacy">Privacy</label>
+            <select class="filter-select" id="filter-privacy" name="privacy">
+              <option value="">Any policy</option>
+              <option value="no_train" {% if initial_filters.privacy == 'no_train' %}selected{% endif %}>No prompt training</option>
+              <option value="moderated" {% if initial_filters.privacy == 'moderated' %}selected{% endif %}>Moderated</option>
+            </select>
+          </div>
+
+          <div class="filter-field">
+            <label for="filter-min-ctx">Min Context</label>
+            <select class="filter-select" id="filter-min-ctx" name="min_ctx">
+              <option value="">Any context</option>
+              <option value="32768" {% if initial_filters.min_ctx == '32768' %}selected{% endif %}>32K+</option>
+              <option value="131072" {% if initial_filters.min_ctx == '131072' %}selected{% endif %}>128K+</option>
+              <option value="262144" {% if initial_filters.min_ctx == '262144' %}selected{% endif %}>256K+</option>
+              <option value="524288" {% if initial_filters.min_ctx == '524288' %}selected{% endif %}>512K+</option>
+              <option value="1000000" {% if initial_filters.min_ctx == '1000000' %}selected{% endif %}>1M+</option>
+            </select>
+          </div>
+
+          <div class="filter-field">
+            <label for="filter-sort">Sort By</label>
+            <select class="filter-select" id="filter-sort" name="sort">
+              <option value="featured" {% if initial_filters.sort == 'featured' or not initial_filters.sort %}selected{% endif %}>Featured</option>
+              <option value="name" {% if initial_filters.sort == 'name' %}selected{% endif %}>Name</option>
+              <option value="id" {% if initial_filters.sort == 'id' %}selected{% endif %}>Model ID</option>
+              <option value="prompt_price" {% if initial_filters.sort == 'prompt_price' %}selected{% endif %}>Prompt Price</option>
+              <option value="completion_price" {% if initial_filters.sort == 'completion_price' %}selected{% endif %}>Completion Price</option>
+              <option value="context" {% if initial_filters.sort == 'context' %}selected{% endif %}>Context Length</option>
+              <option value="thinking" {% if initial_filters.sort == 'thinking' %}selected{% endif %}>Thinking Level</option>
+              <option value="bench" {% if initial_filters.sort == 'bench' %}selected{% endif %}>Terminal-Bench</option>
+              <option value="created" {% if initial_filters.sort == 'created' %}selected{% endif %}>Release Date</option>
+            </select>
+          </div>
+
+          <div class="filter-field">
+            <label for="filter-dir">Direction</label>
+            <select class="filter-select" id="filter-dir" name="dir">
+              <option value="asc" {% if initial_filters.dir != 'desc' %}selected{% endif %}>Ascending</option>
+              <option value="desc" {% if initial_filters.dir == 'desc' %}selected{% endif %}>Descending</option>
+            </select>
+          </div>
+        </div>
+      </form>
+
+      <div class="thinking-pills-row" id="thinking-pills-row" role="group" aria-label="Filter by thinking level">
+        <span class="pills-label">Thinking level:</span>
+        <button
+          type="button"
+          class="pill-btn"
+          data-level=""
+          aria-pressed="{% if not initial_filters.level %}true{% else %}false{% endif %}"
+        >All</button>
+        {% for lv in facets.thinking_levels %}
+          <button
+            type="button"
+            class="pill-btn"
+            data-level="{{ lv.name }}"
+            aria-pressed="{% if initial_filters.level == lv.name %}true{% else %}false{% endif %}"
+          >{{ lv.label }} ({{ lv.count }})</button>
+        {% endfor %}
+      </div>
+
+      <div class="toolbar-footer">
+        <div class="results-summary" aria-live="polite">
+          <span>
+            Showing <strong id="visible-count">{{ models|length }}</strong> of
+            <strong id="total-count">{{ facets.total_count }}</strong> models
+          </span>
+          <span class="mono" id="fetched-at-label" title="UTC timestamp">
+            {% if catalog.fetched_at %}Updated {{ catalog.fetched_at|slice:":19" }}Z{% endif %}
+          </span>
+        </div>
+
+        <div class="bulk-actions">
+          <button type="button" class="btn btn-sm" id="compare-selected-btn" disabled>
+            Compare (<span id="selected-count">0</span>)
+          </button>
+          <button type="button" class="btn btn-sm" id="copy-selected-ids-btn" disabled>Copy IDs</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="clear-selection-btn" hidden>Clear Selection</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="table-surface" id="table-view" {% if initial_view == 'cards' %}hidden{% endif %}>
+      <div class="table-wrapper">
+        <table class="models-table">
+          <caption>Kilo AI Gateway models with per-1M token pricing, thinking levels, context windows, and capabilities</caption>
+          <thead>
+            <tr>
+              <th scope="col" class="col-select">
+                <label for="select-all-visible" class="sr-only">Select all visible models</label>
+                <input type="checkbox" id="select-all-visible" title="Select all visible models">
+              </th>
+              <th scope="col" data-sort-col="name">
+                <button type="button" class="sort-btn" data-sort="name">
+                  Model
+                  <svg class="sort-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                    <path d="M8 3l4 5H4l4-5z"/>
+                  </svg>
+                </button>
+              </th>
+              <th scope="col" data-sort-col="prompt_price">
+                <button type="button" class="sort-btn" data-sort="prompt_price">
+                  Pricing (per 1M)
+                  <svg class="sort-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                    <path d="M8 3l4 5H4l4-5z"/>
+                  </svg>
+                </button>
+              </th>
+              <th scope="col" data-sort-col="thinking">
+                <button type="button" class="sort-btn" data-sort="thinking">
+                  Thinking Level
+                  <svg class="sort-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                    <path d="M8 3l4 5H4l4-5z"/>
+                  </svg>
+                </button>
+              </th>
+              <th scope="col" data-sort-col="context">
+                <button type="button" class="sort-btn" data-sort="context">
+                  Context / Output
+                  <svg class="sort-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                    <path d="M8 3l4 5H4l4-5z"/>
+                  </svg>
+                </button>
+              </th>
+              <th scope="col">Modalities &amp; Tools</th>
+              <th scope="col" data-sort-col="bench">
+                <button type="button" class="sort-btn" data-sort="bench">
+                  Bench &amp; Actions
+                  <svg class="sort-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                    <path d="M8 3l4 5H4l4-5z"/>
+                  </svg>
+                </button>
+              </th>
+            </tr>
+          </thead>
+          <tbody id="models-tbody">
+            {% for m in models %}
+              <tr data-model-id="{{ m.id }}">
+                <td class="col-select">
+                  <input
+                    type="checkbox"
+                    class="row-select-cb"
+                    value="{{ m.id }}"
+                    aria-label="Select {{ m.name }}"
+                  >
+                </td>
+                <th scope="row">
+                  <div class="model-cell">
+                    <div class="model-title-line">
+                      <button type="button" class="model-name-btn" data-detail-id="{{ m.id }}">{{ m.name }}</button>
+                    </div>
+                    <div class="model-id-line">
+                      <code class="model-id-code">{{ m.id }}</code>
+                      <span class="copy">
+                        <button
+                          type="button"
+                          class="copy-button"
+                          data-copy="{{ m.id }}"
+                          aria-label="Copy model ID {{ m.id }}"
+                        >
+                          <svg class="icon-copy" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                          </svg>
+                          <svg class="icon-check" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                            <polyline points="20 6 9 17 4 12"/>
+                          </svg>
+                        </button>
+                        <span class="tip" role="status" aria-live="polite">Copied!</span>
+                      </span>
+                    </div>
+                    <div class="badge-row">
+                      <span class="badge">{{ m.provider }}</span>
+                      {% if m.is_free %}
+                        <span class="badge badge-free">Free</span>
+                      {% elif m.pricing.is_dynamic %}
+                        <span class="badge badge-dynamic">Dynamic</span>
+                      {% endif %}
+                      {% if m.thinking.supports_reasoning %}
+                        <span class="badge badge-thinking">Thinking</span>
+                      {% endif %}
+                      {% if not m.may_train_on_prompts %}
+                        <span class="badge badge-privacy">No Train</span>
+                      {% endif %}
+                      {% if m.is_auto_router %}
+                        <span class="badge">Router</span>
+                      {% endif %}
+                    </div>
+                  </div>
+                </th>
+                <td>
+                  <div class="price-cell num">
+                    <span class="price-main">{{ m.pricing.prompt_display }} / {{ m.pricing.completion_display }}</span>
+                    {% if m.pricing.cache_read_display %}
+                      <span class="price-sub">Cache read: {{ m.pricing.cache_read_display }}</span>
+                    {% endif %}
+                    {% if m.pricing.reasoning_display %}
+                      <span class="price-sub">Reasoning: {{ m.pricing.reasoning_display }}</span>
+                    {% endif %}
+                  </div>
+                </td>
+                <td>
+                  <div class="thinking-cell">
+                    {% if m.thinking.levels %}
+                      <div class="level-chips">
+                        {% for lv in m.thinking.levels %}
+                          <span class="level-chip" data-level="{{ lv }}">{{ lv }}</span>
+                        {% endfor %}
+                      </div>
+                    {% else %}
+                      <span class="price-sub">Standard</span>
+                    {% endif %}
+                  </div>
+                </td>
+                <td class="context-cell num">
+                  <div class="price-cell">
+                    <span class="price-main">{{ m.context_formatted }} ctx</span>
+                    <span class="price-sub">Max out: {{ m.max_completion_formatted }}</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="modality-list">
+                    {% for mod in m.architecture.input_modalities %}
+                      <span class="badge">{{ mod }}</span>
+                    {% endfor %}
+                    {% if m.capabilities.tools %}
+                      <span class="badge">tools</span>
+                    {% endif %}
+                    {% if m.capabilities.structured_outputs %}
+                      <span class="badge">json</span>
+                    {% endif %}
+                  </div>
+                </td>
+                <td>
+                  <div class="row-actions">
+                    {% if m.terminal_bench %}
+                      <span class="badge badge-privacy num" title="Terminal-Bench score">{{ m.terminal_bench.score }}%</span>
+                    {% endif %}
+                    <button type="button" class="btn btn-sm" data-detail-id="{{ m.id }}">Details</button>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="cards-grid" id="cards-view" {% if initial_view != 'cards' %}hidden{% endif %} aria-label="Models card view">
+      {% for m in models %}
+        <article class="model-card" data-model-id="{{ m.id }}">
+          <div class="card-header">
+            <div class="model-cell">
+              <div class="model-title-line">
+                <button type="button" class="model-name-btn" data-detail-id="{{ m.id }}">{{ m.name }}</button>
+              </div>
+              <div class="model-id-line">
+                <code class="model-id-code">{{ m.id }}</code>
+                <span class="copy">
+                  <button type="button" class="copy-button" data-copy="{{ m.id }}" aria-label="Copy model ID {{ m.id }}">
+                    <svg class="icon-copy" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                    </svg>
+                    <svg class="icon-check" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                      <polyline points="20 6 9 17 4 12"/>
+                    </svg>
+                  </button>
+                  <span class="tip" role="status" aria-live="polite">Copied!</span>
+                </span>
+              </div>
+            </div>
+            <input type="checkbox" class="row-select-cb" value="{{ m.id }}" aria-label="Select {{ m.name }}">
+          </div>
+
+          <p class="card-desc">{{ m.description_plain|default:"No description provided." }}</p>
+
+          <div class="card-metrics num">
+            <div>
+              <div class="card-metric-label">Prompt / Comp</div>
+              <div class="card-metric-val">{{ m.pricing.prompt_display }} / {{ m.pricing.completion_display }}</div>
+            </div>
+            <div>
+              <div class="card-metric-label">Context / Out</div>
+              <div class="card-metric-val">{{ m.context_formatted }} / {{ m.max_completion_formatted }}</div>
+            </div>
+            <div>
+              <div class="card-metric-label">Thinking</div>
+              <div class="card-metric-val">{{ m.thinking.display }}</div>
+            </div>
+            <div>
+              <div class="card-metric-label">Bench</div>
+              <div class="card-metric-val">{% if m.terminal_bench %}{{ m.terminal_bench.score }}%{% else %}&mdash;{% endif %}</div>
+            </div>
+          </div>
+
+          <div class="card-footer">
+            <div class="badge-row">
+              {% if m.is_free %}
+                <span class="badge badge-free">Free</span>
+              {% endif %}
+              {% if m.thinking.supports_reasoning %}
+                <span class="badge badge-thinking">Thinking</span>
+              {% endif %}
+              {% if not m.may_train_on_prompts %}
+                <span class="badge badge-privacy">No Train</span>
+              {% endif %}
+            </div>
+            <button type="button" class="btn btn-sm" data-detail-id="{{ m.id }}">Details</button>
+          </div>
+        </article>
+      {% endfor %}
+    </section>
+
+    <section class="empty-state" id="empty-state" {% if models %}hidden{% endif %}>
+      <h2>No models match these filters</h2>
+      <p>Try clearing search terms or broadening your filter criteria.</p>
+      <button type="button" class="btn btn-primary" id="empty-reset-btn">Reset Filters</button>
+    </section>
+  </div>
+
+  <dialog class="detail-dialog" id="model-detail-dialog" aria-labelledby="detail-dialog-title">
+    <div class="dialog-shell">
+      <div class="dialog-header">
+        <div class="model-cell">
+          <h2 id="detail-dialog-title">Model Details</h2>
+          <div class="model-id-line">
+            <code class="model-id-code" id="detail-dialog-id"></code>
+            <span class="copy">
+              <button type="button" class="copy-button" id="detail-dialog-copy-id" data-copy="" aria-label="Copy model ID">
+                <svg class="icon-copy" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                </svg>
+                <svg class="icon-check" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+              </button>
+              <span class="tip" role="status" aria-live="polite">Copied!</span>
+            </span>
+          </div>
+        </div>
+        <button type="button" class="btn btn-sm" data-close-dialog="model-detail-dialog">Close</button>
+      </div>
+      <div class="dialog-body" id="detail-dialog-body"></div>
+    </div>
+  </dialog>
+
+  <dialog class="detail-dialog" id="compare-dialog" aria-labelledby="compare-dialog-title">
+    <div class="dialog-shell">
+      <div class="dialog-header">
+        <div>
+          <h2 id="compare-dialog-title">Compare Selected Models</h2>
+        </div>
+        <button type="button" class="btn btn-sm" data-close-dialog="compare-dialog">Close</button>
+      </div>
+      <div class="dialog-body" id="compare-dialog-body"></div>
+    </div>
+  </dialog>
+
+  {{ all_models_payload|json_script:"models-catalog-data" }}
+  {{ initial_filters|json_script:"initial-filters-data" }}
+</body>
+</html>

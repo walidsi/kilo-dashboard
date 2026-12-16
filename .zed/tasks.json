@@ -1,0 +1,12 @@
+[
+  {
+    "label": "Run Django App",
+    "command": "uv",
+    "args": ["run", "--no-sync", "manage.py", "runserver", "127.0.0.1:8888"],
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": false,
+    "reveal": "always",
+    "hide": "never"
+  }
+]
