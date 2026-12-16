@@ -1,0 +1,103 @@
+<dialog class="model-dialog" id="model-dialog" aria-labelledby="dialog-title" closedby="any">
+  <div class="dialog-frame">
+    <header class="dialog-header">
+      <div class="dialog-heading">
+        <p class="eyebrow" id="dialog-provider"></p>
+        <h2 id="dialog-title"></h2>
+        <div class="dialog-id-row">
+          <code id="dialog-id"></code>
+          <span class="copyable copy-control">
+            <button class="icon-button copy-button" type="button" command="--copy" commandfor="dialog-id" aria-label="Copy model ID">
+              <svg class="copy-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="8" y="8" width="11" height="11" rx="2"></rect>
+                <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path>
+              </svg>
+              <svg class="check-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m5 12 4 4L19 6"></path>
+              </svg>
+            </button>
+            <span class="copy-tip" role="status"></span>
+          </span>
+        </div>
+      </div>
+      <form method="dialog">
+        <button class="icon-button dialog-close" type="submit" aria-label="Close model details" autofocus>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m6 6 12 12M18 6 6 18"></path>
+          </svg>
+        </button>
+      </form>
+    </header>
+    <p class="dialog-description" id="dialog-description"></p>
+    <div class="dialog-actions">
+      <span class="button-with-status">
+        <button class="button button-accent" id="dialog-copy-json" type="button">Copy model JSON</button>
+        <span class="copy-tip" role="status"></span>
+      </span>
+      <button class="button" id="dialog-copy-id" type="button">Copy model ID</button>
+    </div>
+    <dl class="detail-grid">
+      <div>
+        <dt>Context window</dt>
+        <dd data-detail="context"></dd>
+      </div>
+      <div>
+        <dt>Max output</dt>
+        <dd data-detail="max-output"></dd>
+      </div>
+      <div>
+        <dt>Input / 1M</dt>
+        <dd data-detail="input-price"></dd>
+      </div>
+      <div>
+        <dt>Output / 1M</dt>
+        <dd data-detail="output-price"></dd>
+      </div>
+      <div>
+        <dt>Cache read / 1M</dt>
+        <dd data-detail="cache-read"></dd>
+      </div>
+      <div>
+        <dt>Cache write / 1M</dt>
+        <dd data-detail="cache-write"></dd>
+      </div>
+      <div>
+        <dt>Tokenizer</dt>
+        <dd data-detail="tokenizer"></dd>
+      </div>
+      <div>
+        <dt>Moderated</dt>
+        <dd data-detail="moderated"></dd>
+      </div>
+      <div>
+        <dt>May train on prompts</dt>
+        <dd data-detail="training"></dd>
+      </div>
+      <div>
+        <dt>Released</dt>
+        <dd data-detail="created"></dd>
+      </div>
+      <div>
+        <dt>Inference providers</dt>
+        <dd data-detail="inference"></dd>
+      </div>
+      <div>
+        <dt>Modalities</dt>
+        <dd data-detail="modalities"></dd>
+      </div>
+    </dl>
+    <section class="dialog-section" aria-labelledby="thinking-title">
+      <h3 id="thinking-title">Thinking configuration</h3>
+      <div class="level-list" id="dialog-thinking"></div>
+      <ul class="variant-list" id="dialog-variants"></ul>
+    </section>
+    <section class="dialog-section" aria-labelledby="parameters-title">
+      <h3 id="parameters-title">Supported parameters</h3>
+      <ul class="parameter-list" id="dialog-parameters"></ul>
+    </section>
+    <section class="dialog-section" id="dialog-routing-section" aria-labelledby="routing-title" hidden>
+      <h3 id="routing-title">Auto-routing pool</h3>
+      <p class="routing-list" id="dialog-routing"></p>
+    </section>
+  </div>
+</dialog>

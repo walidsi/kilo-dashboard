@@ -1,0 +1,106 @@
+<section class="results-shell" aria-labelledby="results-title">
+  <div class="results-heading">
+    <div>
+      <p class="section-kicker">02 / EXPLORE</p>
+      <h2 id="results-title">Model index</h2>
+    </div>
+    <p class="result-count" id="result-count" role="status" aria-live="polite">Preparing model index…</p>
+  </div>
+  <div class="results-toolbar">
+    <div class="export-actions" aria-label="Copy filtered model data">
+      <span class="toolbar-label">Copy filtered set</span>
+      <span class="button-with-status">
+        <button class="button button-small" type="button" data-export="ids">IDs</button>
+        <span class="copy-tip" role="status"></span>
+      </span>
+      <span class="button-with-status">
+        <button class="button button-small" type="button" data-export="csv">CSV</button>
+        <span class="copy-tip" role="status"></span>
+      </span>
+      <span class="button-with-status">
+        <button class="button button-small" type="button" data-export="json">JSON</button>
+        <span class="copy-tip" role="status"></span>
+      </span>
+    </div>
+    <label class="sort-field">
+      <span>Sort by</span>
+      <select id="sort-select">
+        <option value="recommended">Gateway order</option>
+        <option value="name">Name A–Z</option>
+        <option value="price-asc">Prompt price ↑</option>
+        <option value="price-desc">Prompt price ↓</option>
+        <option value="context-desc">Context window ↓</option>
+        <option value="newest">Newest</option>
+      </select>
+    </label>
+  </div>
+  <div class="active-filters" id="active-filters" aria-label="Active filters" hidden></div>
+  <div class="model-grid" id="model-results" aria-busy="true"></div>
+  <div class="empty-state" id="empty-state" hidden>
+    <p class="empty-glyph" aria-hidden="true">⌁</p>
+    <h3>No models match this signal.</h3>
+    <p>Try removing a capability, widening the price range, or searching a different name.</p>
+    <button class="button" id="empty-reset" type="button">Clear all filters</button>
+  </div>
+  <div class="load-more-row">
+    <button class="button button-load" id="load-more" type="button" hidden>Load more models</button>
+    <p id="page-status" class="page-status"></p>
+  </div>
+  <noscript>
+    <p class="noscript-note">JavaScript is required for interactive filtering. The raw catalog is available at <a href="{% url 'catalog:models_api' %}">/api/models/</a>.</p>
+  </noscript>
+</section>
+<template id="model-card-template">
+  <article class="model-card">
+    <header class="card-header">
+      <div class="provider-lockup">
+        <span class="provider-glyph" data-slot="glyph" aria-hidden="true"></span>
+        <span class="provider-name" data-slot="provider"></span>
+      </div>
+      <span class="card-number" data-slot="index"></span>
+    </header>
+    <div class="card-title-row">
+      <h3 class="model-name" data-slot="name"></h3>
+      <span class="free-flag" data-slot="free" hidden>Free</span>
+    </div>
+    <div class="model-id-row">
+      <code class="model-id" data-slot="id"></code>
+      <span class="copyable copy-control">
+        <button class="icon-button copy-button" type="button" command="--copy" data-slot="copy-id">
+          <svg class="copy-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="8" y="8" width="11" height="11" rx="2"></rect>
+            <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"></path>
+          </svg>
+          <svg class="check-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m5 12 4 4L19 6"></path>
+          </svg>
+        </button>
+        <span class="copy-tip" role="status"></span>
+      </span>
+    </div>
+    <p class="model-description" data-slot="description"></p>
+    <ul class="badge-list" data-slot="badges" aria-label="Capabilities"></ul>
+    <dl class="model-metrics">
+      <div>
+        <dt>Context</dt>
+        <dd data-slot="context"></dd>
+      </div>
+      <div>
+        <dt>Input / 1M</dt>
+        <dd data-slot="input-price"></dd>
+      </div>
+      <div>
+        <dt>Output / 1M</dt>
+        <dd data-slot="output-price"></dd>
+      </div>
+    </dl>
+    <div class="thinking-row" data-slot="thinking-row">
+      <span class="metric-label">Thinking levels</span>
+      <div class="level-list" data-slot="thinking"></div>
+    </div>
+    <footer class="card-footer">
+      <span class="modality-label" data-slot="modalities"></span>
+      <button class="details-button" type="button" data-slot="details">Details <span aria-hidden="true">↗</span></button>
+    </footer>
+  </article>
+</template>

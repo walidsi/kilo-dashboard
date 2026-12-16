@@ -1,0 +1,32 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Search, compare, and copy every model available through the Kilo AI gateway.">
+  <title>Kilo Model Atlas · {{ stats.total }} models</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'catalog/css/dashboard.css' %}">
+</head>
+<body data-gateway-error="{{ snapshot.error }}">
+  <a class="skip-link" href="#model-results">Skip to model results</a>
+  <div class="ambient" aria-hidden="true"></div>
+  {% include "catalog/partials/header.html" %}
+  <main id="main-content">
+    {% include "catalog/partials/filters.html" %}
+    {% include "catalog/partials/results.html" %}
+  </main>
+  <footer class="site-footer">
+    <p>Data source: <a href="{{ snapshot.source }}" rel="noreferrer">Kilo gateway models API</a></p>
+    <p>Prices are USD per 1M tokens unless noted.</p>
+  </footer>
+  {% include "catalog/partials/dialog.html" %}
+  <div class="toast" id="toast" role="status"></div>
+  {{ models|json_script:"models-data" }}
+  <script src="{% static 'catalog/js/dashboard.js' %}" defer></script>
+</body>
+</html>
