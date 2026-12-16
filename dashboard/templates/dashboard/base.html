@@ -1,0 +1,297 @@
+{% load static dashboard_extras %}
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-view="{{ active_view }}">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>{% block title %}Kilo Gateway Models{% endblock %}</title>
+        <script>
+        // Set theme and view before the page renders to prevent a flash on
+        // navigation (e.g. when a search or filter reloads the page).
+        (function () {
+            try {
+                var saved = localStorage.getItem("kilo-theme");
+                var theme = saved || "dark";
+                document.documentElement.setAttribute("data-theme", theme);
+
+                // Respect the explicit ?view= query param first; otherwise use
+                // localStorage so the chosen view persists across navigations.
+                var params = new URLSearchParams(window.location.search);
+                var viewParam = params.get("view");
+                var view = viewParam || localStorage.getItem("kilo-view") || "grid";
+                if (view !== "grid" && view !== "table") view = "grid";
+                document.documentElement.setAttribute("data-view", view);
+            } catch (e) {
+                // localStorage may be unavailable; keep the default dark theme/grid view.
+            }
+        })();
+        </script>
+        <link rel="icon"
+              type="image/svg+xml"
+              href="{% static 'dashboard/images/favicon.svg' %}">
+        <link rel="stylesheet" href="{% static 'dashboard/css/style.css' %}?v=11">
+    </head>
+    <body>
+        <!-- Shared SVG icons referenced via <use> to avoid repeating inline markup
+         for every model card / row. -->
+        <svg xmlns="http://www.w3.org/2000/svg"
+             style="display:none"
+             aria-hidden="true">
+            <symbol id="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </symbol>
+        </svg>
+        <div class="dashboard">
+            {% block header %}
+                <header class="header">
+                    <div class="container header-content">
+                        <div class="logo">
+                            <span class="logo-icon">K</span>
+                            <span class="logo-text">Kilo Gateway</span>
+                        </div>
+                        <div class="header-actions">
+                            <button type="button"
+                                    class="btn btn-outline"
+                                    id="theme-toggle"
+                                    aria-label="Toggle dark mode">
+                                <span id="theme-icon">🌙</span>
+                            </button>
+                            <button type="button"
+                                    class="btn btn-outline"
+                                    id="view-toggle"
+                                    aria-label="Toggle grid or table view"
+                                    title="Toggle grid/table view"
+                                    data-view="{{ active_view }}">
+                                <span id="view-icon">☰</span>
+                            </button>
+                            <button type="button"
+                                    class="btn btn-outline"
+                                    id="copy-all-btn"
+                                    onclick="copyAllJson(this)">
+                                <span>📋</span> Copy All
+                            </button>
+                        </div>
+                    </div>
+                </header>
+            {% endblock %}
+            {% block content %}
+                <main class="container">
+                    <h1 class="page-title">Available Models</h1>
+                    <form class="toolbar" method="get" action="" id="filter-form">
+                        <div class="search-box">
+                            <label for="search" class="sr-only">Search models</label>
+                            <input type="text"
+                                   id="search"
+                                   name="search"
+                                   placeholder="Search by name, ID or description..."
+                                   value="{{ search_query }}"
+                                   class="search-input">
+                            <button type="button"
+                                    class="btn btn-search"
+                                    id="search-btn"
+                                    aria-label="Search">🔍</button>
+                        </div>
+                        <div class="filters">
+                            <select id="provider" name="provider" class="filter-select">
+                                <option value="">All Providers</option>
+                                {% for provider in providers %}
+                                    <option value="{{ provider }}"
+                                            {% if provider == provider_filter %}selected{% endif %}>
+                                        {{ provider }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                            <select id="modality" name="modality" class="filter-select">
+                                <option value="">All Modalities</option>
+                                {% for modality in modalities %}
+                                    <option value="{{ modality }}"
+                                            {% if modality == modality_filter %}selected{% endif %}>
+                                        {{ modality }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                            <select id="reasoning" name="reasoning" class="filter-select">
+                                <option value="">All Reasoning Options</option>
+                                {% for option in reasoning_options %}
+                                    <option value="{{ option }}"
+                                            {% if option == reasoning_filter %}selected{% endif %}>
+                                        {{ option }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <span class="count-badge">{{ total_count }} model{{ total_count|pluralize }}</span>
+                        {% if search_query or provider_filter or modality_filter or reasoning_filter %}
+                            <button type="button" class="btn btn-clear-filters" id="clear-filters-btn">
+                                ✕ Clear filters
+                            </button>
+                        {% endif %}
+                    </form>
+                    {% if search_query or provider_filter or modality_filter or reasoning_filter %}
+                        <div class="active-filters" id="active-filters">
+                            <span class="active-filters-label">Active filters:</span>
+                            {% if search_query %}
+                                <span class="filter-chip" data-filter="search">
+                                    Search: "{{ search_query }}"
+                                    <button type="button"
+                                            class="chip-remove"
+                                            aria-label="Remove search filter">×</button>
+                                </span>
+                            {% endif %}
+                            {% if provider_filter %}
+                                <span class="filter-chip" data-filter="provider">
+                                    Provider: {{ provider_filter }}
+                                    <button type="button"
+                                            class="chip-remove"
+                                            aria-label="Remove provider filter">×</button>
+                                </span>
+                            {% endif %}
+                            {% if modality_filter %}
+                                <span class="filter-chip" data-filter="modality">
+                                    Modality: {{ modality_filter }}
+                                    <button type="button"
+                                            class="chip-remove"
+                                            aria-label="Remove modality filter">×</button>
+                                </span>
+                            {% endif %}
+                            {% if reasoning_filter %}
+                                <span class="filter-chip" data-filter="reasoning">
+                                    Reasoning: {{ reasoning_filter }}
+                                    <button type="button"
+                                            class="chip-remove"
+                                            aria-label="Remove reasoning filter">×</button>
+                                </span>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                    {% if models %}
+                        {% if active_view == "grid" %}
+                            <div class="models-grid" id="models-grid">
+                                {% for model in models %}
+                                    <div class="model-card">
+                                        <div class="model-header">
+                                            <div class="model-info">
+                                                <h3 class="model-name">{{ model.name }}</h3>
+                                                <div class="model-id-row">
+                                                    <span class="model-id">{{ model.id }}</span><button type="button"
+                                                                                                        class="btn-copy-id"
+                                                                                                        title="Copy ID"
+                                                                                                        onclick="copyModelId(this)"
+                                                                                                        aria-label="Copy model ID">
+                                                        <svg width="14" height="14" aria-hidden="true">
+                                                            <use href="#icon-copy"></use>
+                                                        </svg>
+                                                    </button>
+                                                </div>
+                                                {% if model.architecture_input %}
+                                                    <div class="architecture-pills">
+                                                        {% for m in model.architecture_input %}<span class="chip">{{ m }}</span>{% endfor %}
+                                                    </div>
+                                                {% endif %}
+                                            </div>
+                                            <button class="btn btn-copy"
+                                                    onclick="copyModelJson('{{ model.id|escapejs }}', this)"
+                                                    title="Copy model data">📋</button>
+                                        </div>
+                                        <div class="model-body">
+                                            {% if model.description %}
+                                                <p class="model-description">{% description_html model search_query %}</p>
+                                            {% endif %}
+                                            <div class="model-details">
+                                                <div class="detail-item">
+                                                    <span class="detail-label">Provider</span>
+                                                    <span class="detail-value">{{ model.provider|default:"-" }}</span>
+                                                </div>
+                                                <div class="detail-item">
+                                                    <span class="detail-label">Reasoning Options</span>
+                                                    <span class="detail-value">{{ model.reasoning_options|default:"-" }}</span>
+                                                </div>
+                                                <div class="detail-item">
+                                                    <span class="detail-label">Context Length</span>
+                                                    <span class="detail-value"{% if model.context_length %} title="{{ model.context_length }}"{% endif %}>{{ model.context_length_display|default:"-" }}</span>
+                                                </div>
+                                                <div class="detail-item">
+                                                    <span class="detail-label">Pricing</span>
+                                                    <span class="detail-value pricing-value">{{ model.pricing|default:"-" }}</span>
+                                                </div>
+                                                {% if model.capabilities %}
+                                                    <div class="detail-item detail-capabilities">
+                                                        <span class="detail-label">Capabilities</span>
+                                                        <span class="detail-value">
+                                                            {% for cap in model.capabilities %}
+                                                                <span class="chip">{{ cap }}</span>
+                                                            {% endfor %}
+                                                        </span>
+                                                    </div>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="models-table" id="models-table">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th class="sortable" data-sort="name">Name</th>
+                                            <th class="sortable" data-sort="id">ID</th>
+                                            <th class="sortable" data-sort="provider">Provider</th>
+                                            <th class="sortable" data-sort="context">Context Length</th>
+                                            <th class="sortable" data-sort="pricing">Pricing</th>
+                                            <th class="sortable" data-sort="reasoning">Reasoning</th>
+                                            <th>Copy</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for model in models %}
+                                            <tr>
+                                                <td data-sort="name">{{ model.name }}</td>
+                                                <td data-sort="id">
+                                                    <span class="td-id">{{ model.id }}</span><button type="button"
+                                                                                                     class="btn-copy-id"
+                                                                                                     title="Copy ID"
+                                                                                                     onclick="copyModelId(this)"
+                                                                                                     aria-label="Copy model ID">
+                                                        <svg width="14" height="14" aria-hidden="true">
+                                                            <use href="#icon-copy"></use>
+                                                        </svg>
+                                                    </button>
+                                                </td>
+                                                <td data-sort="provider">{{ model.provider|default:"-" }}</td>
+                                                <td data-sort="context"
+                                                    data-sort-value="{{ model.context_length|default:'' }}"{% if model.context_length %} title="{{ model.context_length }}"{% endif %}>{{ model.context_length_display|default:"-" }}</td>
+                                                <td data-sort="pricing"
+                                                    class="pricing-value">{{ model.pricing|default:"-" }}</td>
+                                                <td data-sort="reasoning">{{ model.reasoning_options|default:"-" }}</td>
+                                                <td>
+                                                    <button class="btn btn-copy"
+                                                            onclick="copyModelJson('{{ model.id|escapejs }}', this)"
+                                                            title="Copy model data">📋</button>
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% endif %}
+                    {% else %}
+                        <div class="empty-state">
+                            <p>No models found matching your criteria.</p>
+                        </div>
+                    {% endif %}
+                </main>
+            {% endblock %}
+            {% block footer %}
+                <footer class="footer">
+                    <div class="container">
+                        <p>© 2026 Kilo Gateway Dashboard · v0.6</p>
+                    </div>
+                </footer>
+            {% endblock %}
+        </div>
+        <script src="{% static 'dashboard/js/script.js' %}?v=4"></script>
+        {% block extra_js %}{% endblock %}
+    </body>
+</html>
