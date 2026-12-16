@@ -1,0 +1,135 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Kilo Gateway Models</title>
+  <link rel="stylesheet" href="{% static 'dashboard/dashboard.css' %}">
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>Kilo Gateway Models</h1>
+      <p class="sub">
+        <span id="count" aria-live="polite"></span>
+        · fetched <time id="fetched" datetime=""></time>
+        · <a href="{{ api_url }}" rel="noreferrer">source API</a>
+        · <a href="{% url 'models_json' %}">normalized JSON</a>
+      </p>
+    </div>
+    <div class="actions">
+      <a class="btn" href="?refresh=1">Refresh</a>
+      <button class="btn" type="button" id="copy-json">Copy JSON</button>
+      <button class="btn" type="button" id="copy-csv">Copy CSV</button>
+      <button class="btn" type="button" id="copy-md">Copy Markdown</button>
+    </div>
+  </header>
+
+  {% if error %}
+  <p class="banner" role="alert">Could not refresh from the gateway ({{ error }}).{% if not models %} No cached data available.{% else %} Showing cached data.{% endif %}</p>
+  {% endif %}
+
+  <section class="stats" id="stats" aria-label="Summary"></section>
+
+  <form class="filters" id="filters" role="search" onsubmit="return false">
+    <label class="grow">
+      <span>Search</span>
+      <input type="search" id="q" placeholder="name, id, provider, description…  (press / to focus)" autocomplete="off">
+    </label>
+    <label>
+      <span>Provider</span>
+      <select id="provider"><option value="">All</option></select>
+    </label>
+    <label>
+      <span>Thinking</span>
+      <select id="thinking">
+        <option value="">Any</option>
+        <option value="yes">Supports reasoning</option>
+        <option value="effort">Effort levels</option>
+        <option value="toggle">On/off toggle</option>
+        <option value="no">No reasoning</option>
+      </select>
+    </label>
+    <label>
+      <span>Price</span>
+      <select id="price">
+        <option value="">Any</option>
+        <option value="free">Free</option>
+        <option value="paid">Paid</option>
+        <option value="auto">Auto-routed</option>
+      </select>
+    </label>
+    <label>
+      <span>Input modality</span>
+      <select id="modality">
+        <option value="">Any</option>
+        <option value="image">Image</option>
+        <option value="audio">Audio</option>
+        <option value="video">Video</option>
+        <option value="file">File</option>
+      </select>
+    </label>
+    <label>
+      <span>Min context</span>
+      <select id="context">
+        <option value="0">Any</option>
+        <option value="32000">32K+</option>
+        <option value="128000">128K+</option>
+        <option value="200000">200K+</option>
+        <option value="1000000">1M+</option>
+      </select>
+    </label>
+    <label>
+      <span>Max input $/1M</span>
+      <input type="number" id="maxprice" min="0" step="0.1" placeholder="any">
+    </label>
+    <fieldset class="checks">
+      <legend class="visually-hidden">Capabilities</legend>
+      <label class="check"><input type="checkbox" id="tools"> Tools</label>
+      <label class="check"><input type="checkbox" id="structured"> Structured output</label>
+      <label class="check"><input type="checkbox" id="notrain"> No training on prompts</label>
+    </fieldset>
+    <button class="btn" type="button" id="reset">Reset</button>
+  </form>
+
+  <div class="table-wrap">
+    <table id="table">
+      <thead>
+        <tr>
+          <th scope="col"><button type="button" data-sort="name">Model</button></th>
+          <th scope="col"><button type="button" data-sort="provider">Provider</button></th>
+          <th scope="col"><button type="button" data-sort="price_input">Input $/1M</button></th>
+          <th scope="col"><button type="button" data-sort="price_output">Output $/1M</button></th>
+          <th scope="col"><button type="button" data-sort="context">Context</button></th>
+          <th scope="col"><button type="button" data-sort="max_output">Max out</button></th>
+          <th scope="col">Thinking</th>
+          <th scope="col">Capabilities</th>
+          <th scope="col"><span class="visually-hidden">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p class="empty" id="empty" hidden>No models match these filters.</p>
+  </div>
+
+  <dialog id="detail" aria-labelledby="d-title">
+    <form method="dialog" class="d-head">
+      <h2 id="d-title"></h2>
+      <button class="btn" value="close" aria-label="Close">✕</button>
+    </form>
+    <p id="d-desc" class="desc"></p>
+    <dl id="d-list"></dl>
+    <div class="d-actions">
+      <button class="btn" type="button" id="d-copy-id">Copy ID</button>
+      <button class="btn" type="button" id="d-copy-json">Copy JSON</button>
+    </div>
+  </dialog>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  {{ models|json_script:"models-data" }}
+  <script>window.FETCHED_AT = {{ fetched_at|default:0 }};</script>
+  <script src="{% static 'dashboard/dashboard.js' %}"></script>
+</body>
+</html>
