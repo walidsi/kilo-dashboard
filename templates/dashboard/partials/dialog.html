@@ -1,0 +1,50 @@
+<dialog class="detail-dialog" id="detail-dialog" aria-labelledby="detail-title">
+  <div class="dialog-inner">
+    <header class="dialog-head">
+      <div>
+        <p class="eyebrow" id="detail-provider">PROVIDER</p>
+        <h2 id="detail-title">Model</h2>
+        <code class="dialog-id" id="detail-id"></code>
+      </div>
+      <form method="dialog">
+        <button class="icon-btn" type="submit" aria-label="Close model details">✕</button>
+      </form>
+    </header>
+    <div id="detail-body" class="dialog-body"></div>
+    <footer class="dialog-foot">
+      <span class="copy-wrap">
+        <button type="button" class="btn btn-primary" command="--copy-detail" commandfor="detail-json" aria-label="Copy this model as JSON">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></svg>
+          Copy JSON
+        </button>
+        <span class="tip" role="status"></span>
+      </span>
+    </footer>
+  </div>
+</dialog>
+
+<dialog class="compare-dialog" id="compare-dialog" aria-labelledby="compare-title">
+  <div class="dialog-inner">
+    <header class="dialog-head">
+      <div>
+        <p class="eyebrow">SIDE BY SIDE</p>
+        <h2 id="compare-title">Model comparison</h2>
+      </div>
+      <form method="dialog">
+        <button class="icon-btn" type="submit" aria-label="Close comparison">✕</button>
+      </form>
+    </header>
+    <div class="compare-scroll" id="compare-body"></div>
+    <footer class="dialog-foot">
+      <div class="export-group" role="group" aria-label="Copy comparison">
+        <button type="button" class="btn" data-copy-format="markdown" command="--copy-compare" commandfor="compare-buffer">Copy Markdown</button>
+        <button type="button" class="btn btn-primary" data-copy-format="json" command="--copy-compare" commandfor="compare-buffer">Copy JSON</button>
+        <span class="tip" role="status"></span>
+      </div>
+    </footer>
+  </div>
+</dialog>
+
+<pre id="detail-json" hidden></pre>
+<pre id="export-buffer" hidden></pre>
+<pre id="compare-buffer" hidden></pre>

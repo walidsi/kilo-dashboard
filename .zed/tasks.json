@@ -1,0 +1,8 @@
+[
+  {
+    "label": "Django: Run server",
+    "command": "uv",
+    "args": ["run", "python", "manage.py", "runserver", "127.0.0.1:8383"],
+    "use_new_terminal": true
+  }
+]

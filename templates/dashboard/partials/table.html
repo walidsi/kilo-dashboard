@@ -1,0 +1,54 @@
+<section class="results" id="results" aria-labelledby="results-heading">
+  <h2 id="results-heading" class="sr-only">Model catalog</h2>
+  <p id="sort-status" class="sr-only" role="status"></p>
+  <div class="table-scroller" role="region" aria-labelledby="results-heading" tabindex="0">
+    <table class="model-table" id="model-table">
+      <caption class="sr-only">Kilo gateway models with pricing, context windows, reasoning levels and capabilities. Column headers can be used to sort.</caption>
+      <thead>
+        <tr>
+          <th scope="col" data-type="text" class="col-model">
+            <button type="button" commandfor="model-table" command="--sort">Model <span class="sort-arrow" aria-hidden="true"></span></button>
+          </th>
+          <th scope="col" class="col-desc">Description</th>
+          <th scope="col" data-type="number" class="col-num">
+            <button type="button" commandfor="model-table" command="--sort">Context <span class="sort-arrow" aria-hidden="true"></span></button>
+          </th>
+          <th scope="col" data-type="number" class="col-price">
+            <button type="button" commandfor="model-table" command="--sort">Pricing / 1M <span class="sort-arrow" aria-hidden="true"></span></button>
+          </th>
+          <th scope="col" data-type="text" class="col-reason">
+            <button type="button" commandfor="model-table" command="--sort">Reasoning <span class="sort-arrow" aria-hidden="true"></span></button>
+          </th>
+          <th scope="col" class="col-inputs">Inputs</th>
+          <th scope="col" data-type="number" class="col-num">
+            <button type="button" commandfor="model-table" command="--sort">Params <span class="sort-arrow" aria-hidden="true"></span></button>
+          </th>
+          <th scope="col" class="col-actions">Details</th>
+        </tr>
+      </thead>
+      <tbody id="model-body">
+        {% for model in catalog.models %}
+        {% include "dashboard/partials/model_row.html" %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="compare-tray" id="compare-tray" hidden>
+    <div class="compare-tray-inner">
+      <p class="compare-tray-label">Compare <strong id="compare-count">0</strong> / 4</p>
+      <div class="compare-chips" id="compare-chips"></div>
+      <button type="button" class="btn btn-quiet" id="compare-clear">Clear</button>
+      <button type="button" class="btn btn-primary" id="compare-open" disabled>Compare models ↗</button>
+    </div>
+  </div>
+
+  <div id="empty-state" class="empty-state" hidden>
+    <span class="empty-glyph" aria-hidden="true">⌕</span>
+    <h3>No models found</h3>
+    <p>Try a different search term or clear a filter.</p>
+    <button type="button" class="btn btn-primary" id="empty-reset">Reset all filters</button>
+  </div>
+
+  <p class="table-foot">Prices are in USD per 1M tokens. “Dynamic” means the gateway prices the request at call time. Click a column heading to sort, click a model name for the full record, or use <strong>Compare</strong> on up to four models.</p>
+</section>

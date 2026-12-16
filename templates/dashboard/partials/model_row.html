@@ -1,0 +1,78 @@
+<tr class="model-row"
+    data-model-id="{{ model.id }}"
+    data-provider="{{ model.provider }}"
+    data-inputs="{{ model.inputs|join:',' }}"
+    data-efforts="{{ model.efforts|join:',' }}"
+    data-reasoning="{% if model.reasoning %}1{% else %}0{% endif %}"
+    data-free="{% if model.is_free %}1{% else %}0{% endif %}"
+    data-tools="{% if model.has_tools %}1{% else %}0{% endif %}"
+    data-prompt="{{ model.prompt_ppm|default_if_none:'' }}"
+    data-context="{{ model.context_length }}"
+    data-params="{{ model.parameter_count }}"
+    data-featured="{{ model.preferred_index }}"
+    data-search="{{ model.id }} {{ model.name }} {{ model.provider_label }} {{ model.description }}">
+  <td class="cell-model">
+    <div class="model-heading">
+      <span class="model-name">{{ model.name }}</span>
+      {% if model.is_free %}<span class="flag flag-free">FREE</span>{% endif %}
+      {% if model.preferred_index < 99 %}<span class="flag flag-featured">PICK</span>{% endif %}
+      <span class="copy-wrap">
+        <button type="button" class="copy-mini" command="--copy" commandfor="model-id-{{ forloop.counter }}" aria-label="Copy ID for {{ model.name }}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></svg>
+        </button>
+        <span class="tip" role="status"></span>
+      </span>
+    </div>
+    <code class="model-id" id="model-id-{{ forloop.counter }}">{{ model.id }}</code>
+    <span class="provider-line"><span class="provider-dot" aria-hidden="true"></span>{{ model.provider_label }}</span>
+  </td>
+
+  <td class="cell-desc">
+    {% if model.description_short %}
+    <details class="desc-details">
+      <summary>{{ model.description_short }}</summary>
+      <div class="desc-full">{{ model.description }}</div>
+    </details>
+    {% else %}<span class="muted">No description provided.</span>{% endif %}
+    {% if model.trains_on_prompts %}<span class="warn-note">⚠ May train on prompts</span>{% endif %}
+    {% if model.retires_on %}<span class="warn-note">◷ Retires {{ model.retires_on }}</span>{% endif %}
+  </td>
+
+  <td class="cell-num" data-value="{{ model.context_length }}">
+    <strong>{{ model.context_display }}</strong>
+    <span class="sub">out {{ model.max_completion_display }}</span>
+  </td>
+
+  <td class="cell-price" data-value="{{ model.prompt_ppm|default_if_none:'' }}">
+    <strong>{{ model.prompt_display }}</strong>
+    <span class="sub">out {{ model.completion_display }}</span>
+  </td>
+
+  <td class="cell-reason" data-value="{{ model.efforts|join:',' }}">
+    {% if model.reasoning %}
+    <span class="effort-chips">
+      {% for effort in model.efforts %}<span class="effort effort-{{ effort }}">{{ effort }}</span>{% endfor %}
+    </span>
+    {% else %}<span class="muted">—</span>{% endif %}
+  </td>
+
+  <td class="cell-inputs">
+    <span class="mod-icons">
+      {% for badge in model.input_badges %}<span class="mod mod-{{ badge.key }}" title="{{ badge.key }} input">{{ badge.label }}</span>{% endfor %}
+    </span>
+  </td>
+
+  <td class="cell-num" data-value="{{ model.parameter_count }}">
+    <strong>{{ model.parameter_count }}</strong>
+  </td>
+
+  <td class="cell-actions">
+    <div class="row-actions">
+      <button type="button" class="compare-toggle" data-compare="{{ model.id }}" aria-pressed="false" aria-label="Add {{ model.name }} to comparison" title="Add to comparison (up to 4)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span>Compare</span>
+      </button>
+      <button type="button" class="row-btn" data-open-detail="{{ model.id }}">Full record ↗</button>
+    </div>
+  </td>
+</tr>
