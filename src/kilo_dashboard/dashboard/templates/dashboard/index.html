@@ -1,0 +1,96 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kilo Gateway — Model Dashboard</title>
+<link rel="stylesheet" href="{% static 'dashboard/style.css' %}">
+</head>
+<body>
+<header class="top">
+<h1>Kilo Gateway <span>Models</span></h1>
+<p class="sub">Live from <code>ai-gateway.kilo.ai/api/v1/models</code> — {{ total }} models</p>
+</header>
+<section class="stats" aria-label="Summary">
+<div class="stat"><strong id="stat-total">{{ total }}</strong><span>Total models</span></div>
+<div class="stat"><strong>{{ free_count }}</strong><span>Free tier</span></div>
+<div class="stat"><strong>{{ reasoning_count }}</strong><span>Thinking / reasoning</span></div>
+<div class="stat"><strong>{{ providers|length }}</strong><span>Providers</span></div>
+</section>
+{% if error %}
+<div class="alert" role="alert">Live API unavailable ({{ error }}). Showing cached snapshot.</div>
+{% endif %}
+<form class="filters" method="get" id="filters" role="search" aria-label="Filter models">
+<label class="grow">
+<span>Search</span>
+<input id="q" name="q" type="search" value="{{ q }}" placeholder="Search id, name, description…" autocomplete="off">
+</label>
+<label>
+<span>Provider</span>
+<select id="provider" name="provider">
+<option value="">All providers</option>
+{% for p in providers %}
+<option value="{{ p }}" {% if provider == p %}selected{% endif %}>{{ p }}</option>
+{% endfor %}
+</select>
+</label>
+<label>
+<span>Thinking</span>
+<select id="thinking" name="thinking">
+<option value="">Any</option>
+<option value="yes" {% if thinking == 'yes' %}selected{% endif %}>Reasoning</option>
+<option value="no" {% if thinking == 'no' %}selected{% endif %}>No reasoning</option>
+</select>
+</label>
+<label>
+<span>Free</span>
+<select id="free" name="free">
+<option value="">Any</option>
+<option value="yes" {% if free == 'yes' %}selected{% endif %}>Free only</option>
+<option value="no" {% if free == 'no' %}selected{% endif %}>Paid only</option>
+</select>
+</label>
+<div class="actions">
+<button type="submit" class="btn primary">Apply</button>
+<a class="btn" href="{% url 'index' %}">Reset</a>
+<button type="button" class="btn" id="copy-all">Copy visible JSON</button>
+<button type="button" class="btn" id="copy-csv">Copy CSV</button>
+<a class="btn" href="?refresh=1">Refresh</a>
+</div>
+</form>
+<p class="count" id="count" aria-live="polite">Showing {{ shown }} of {{ total }}</p>
+<main class="grid" id="grid">
+{% for m in models %}
+<article class="model" data-id="{{ m.id }}" data-provider="{{ m.provider }}" data-search="{{ m.id }} {{ m.name }} {{ m.description }}" data-free="{% if m.is_free %}1{% else %}0{% endif %}" data-thinking="{% if m.supports_reasoning %}1{% else %}0{% endif %}">
+<div class="model-head">
+<h2 class="model-name">{{ m.name }}</h2>
+{% if m.is_free %}<span class="badge free">Free</span>{% endif %}
+{% if m.supports_reasoning %}<span class="badge think">Thinking</span>{% endif %}
+</div>
+<button type="button" class="model-id copy-id" data-copy="{{ m.id }}" title="Copy model id">{{ m.id }}</button>
+<p class="desc">{{ m.description }}</p>
+<dl class="meta">
+<div><dt>Provider</dt><dd>{{ m.provider }}</dd></div>
+<div><dt>Thinking levels</dt><dd>{% if m.thinking %}{{ m.thinking|join:', ' }}{% else %}—{% endif %}</dd></div>
+<div><dt>Max input</dt><dd>{{ m.max_input_tokens|default:'—' }}</dd></div>
+<div><dt>Max output</dt><dd>{{ m.max_completion_tokens|default:'—' }}</dd></div>
+<div><dt>Input $/1M</dt><dd>{% if m.prompt_price_per_1m %}${{ m.prompt_price_per_1m }}{% else %}—{% endif %}</dd></div>
+<div><dt>Output $/1M</dt><dd>{% if m.completion_price_per_1m %}${{ m.completion_price_per_1m }}{% else %}—{% endif %}</dd></div>
+<div><dt>Modalities</dt><dd>{{ m.modalities|default:'—' }}</dd></div>
+<div><dt>Params</dt><dd>{{ m.params|join:', '|truncatechars:90 }}</dd></div>
+</dl>
+<div class="card-actions">
+<button type="button" class="btn small copy-id" data-copy="{{ m.id }}">Copy id</button>
+<button type="button" class="btn small copy-json" data-copy='{{ m.id }}'>Copy JSON</button>
+</div>
+</article>
+{% empty %}
+<p class="empty">No models match your filters.</p>
+{% endfor %}
+</main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script>window.MODELS = {{ models_json|safe }};</script>
+<script src="{% static 'dashboard/app.js' %}"></script>
+</body>
+</html>
