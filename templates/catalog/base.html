@@ -1,0 +1,53 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>{% block title %}Kilo Model Index{% endblock %}</title>
+  <meta name="description" content="Browse, search and compare every model served by the Kilo AI gateway.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,300..900,0..100,0..1;1,9..144,300..900,0..100,0..1&family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=2">
+</head>
+<body>
+  <a class="skip-link" href="#results">Skip to results</a>
+
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="masthead">
+    <div class="masthead__brand">
+      <span class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M4 20V4l8 8 8-8v16" stroke-linecap="square"/>
+        </svg>
+      </span>
+      <span class="masthead__wordmark">Kilo<span class="masthead__slash">/</span>Index</span>
+    </div>
+    <p class="masthead__tagline">Every model on the gateway, in one ledger.</p>
+    <div class="masthead__meta">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="mono">{{ catalog.source_host }}</span>
+    </div>
+  </header>
+
+  {% block content %}{% endblock %}
+
+  <footer class="colophon">
+    <p>
+      Data from <a href="{{ catalog.source }}" rel="noreferrer noopener" target="_blank">{{ catalog.source }}</a>.
+      Prices are USD per million tokens unless marked otherwise.
+    </p>
+    <p class="mono colophon__stamp">
+      {% if catalog.fetched_at %}synced {{ catalog.fetched_display }}{% else %}never synced{% endif %}
+    </p>
+  </footer>
+
+  <dialog class="sheet" id="detail" aria-labelledby="detail-title"></dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="{% static 'js/app.js' %}" defer></script>
+</body>
+</html>
