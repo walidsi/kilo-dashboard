@@ -1,0 +1,169 @@
+{% load atlas %}
+<article class="spec" style="--h: {{ model.provider_hue }}">
+  <header class="spec-head">
+    <p class="spec-kicker">
+      <span class="provider-dot" aria-hidden="true"></span>
+      {{ model.provider_label }}
+      <span class="sep" aria-hidden="true">/</span>
+      <code>{{ model.model_id }}</code>
+    </p>
+    <h2 id="dialog-title">{{ model.name }}</h2>
+    <div class="spec-badges">
+      {% if model.is_free %}<span class="badge badge-free">Free</span>{% endif %}
+      {% if model.is_alias %}<span class="badge">Alias</span>{% endif %}
+      {% if model.is_retiring %}<span class="badge badge-warn">Retires {{ model.retires_on|date:"M j, Y" }}</span>{% endif %}
+      {% if model.may_train_on_prompts %}<span class="badge badge-warn">Trains on prompts</span>{% endif %}
+      {% if model.is_moderated %}<span class="badge">Moderated</span>{% endif %}
+      {% if model.variable_pricing %}<span class="badge">Variable pricing</span>{% endif %}
+    </div>
+    <p class="spec-desc">{{ model.description }}</p>
+    <div class="spec-actions">
+      <button class="btn accent" type="button" data-copy="{{ model.model_id }}">Copy ID</button>
+      <button class="btn" type="button" data-copy-target="detail-json">Copy JSON</button>
+      {% if model.is_alias %}
+        <span class="spec-alias">Alias of <code>{{ model.alias_target }}</code></span>
+      {% endif %}
+    </div>
+  </header>
+
+  <div class="spec-grid">
+    <section class="spec-section">
+      <h3><span class="spec-num" aria-hidden="true">01</span> Pricing</h3>
+      <table class="spec-table">
+        <tbody>
+          {% for row in model.pricing_rows %}
+            <tr>
+              <th scope="row">{{ row.label }}</th>
+              <td class="num">{{ row.value }}</td>
+              <td class="spec-unit">{{ row.unit }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p class="spec-note">USD per 1M tokens unless marked otherwise{% if model.variable_pricing %} · gateway routes across providers, so the price varies{% endif %}.</p>
+    </section>
+
+    <section class="spec-section">
+      <h3><span class="spec-num" aria-hidden="true">02</span> Limits</h3>
+      <dl class="spec-list">
+        <div>
+          <dt>Context window</dt>
+          <dd>{{ model.context_length|compact }} <small>{{ model.context_length|thousands }} tokens</small></dd>
+        </div>
+        <div>
+          <dt>Max output</dt>
+          <dd>{% if model.max_completion_tokens %}{{ model.max_completion_tokens|compact }} <small>tokens</small>{% else %}—{% endif %}</dd>
+        </div>
+        <div>
+          <dt>Input modalities</dt>
+          <dd class="chip-row">
+            {% for modality in model.input_modalities_display %}<span class="tag">{{ modality }}</span>{% empty %}—{% endfor %}
+          </dd>
+        </div>
+        <div>
+          <dt>Output modalities</dt>
+          <dd class="chip-row">
+            {% for modality in model.output_modalities_display %}<span class="tag">{{ modality }}</span>{% empty %}—{% endfor %}
+          </dd>
+        </div>
+        {% if model.terminal_bench_pct is not None %}
+          <div>
+            <dt>TerminalBench</dt>
+            <dd>{{ model.terminal_bench_pct }}% <small>{% if model.terminal_bench_cost is not None %}${{ model.terminal_bench_cost|floatformat:2 }} avg attempt{% endif %}</small></dd>
+          </div>
+        {% endif %}
+      </dl>
+    </section>
+
+    <section class="spec-section">
+      <h3><span class="spec-num" aria-hidden="true">03</span> Thinking levels</h3>
+      {% if model.thinking_levels %}
+        <div class="level-chips" aria-label="Available thinking levels">
+          {% for level in model.thinking_levels %}
+            <span class="level-chip{% if level == model.thinking_label %} is-top{% endif %}">{{ level }}</span>
+          {% endfor %}
+        </div>
+        <p class="spec-note">Highest available effort: <strong>{{ model.thinking_label }}</strong></p>
+      {% elif model.has_reasoning %}
+        <p class="spec-note">Reasoning can be toggled on or off.</p>
+      {% else %}
+        <p class="spec-note">No reasoning controls are exposed for this model.</p>
+      {% endif %}
+
+      {% if model.variant_rows %}
+        <table class="spec-table spec-table-compact">
+          <thead>
+            <tr><th scope="col">Variant</th><th scope="col">Effort</th><th scope="col">Verbosity</th></tr>
+          </thead>
+          <tbody>
+            {% for variant in model.variant_rows %}
+              <tr>
+                <th scope="row">{{ variant.name }}</th>
+                <td>{% if variant.enabled is False %}<span class="muted">off</span>{% else %}{{ variant.effort }}{% endif %}</td>
+                <td>{{ variant.verbosity }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% endif %}
+    </section>
+
+    <section class="spec-section">
+      <h3><span class="spec-num" aria-hidden="true">04</span> Safety &amp; benchmarks</h3>
+      {% if model.terminal_bench_pct is not None %}
+        <div class="bench">
+          <div class="bench-score">
+            <strong>{{ model.terminal_bench_pct }}%</strong>
+            <span>TerminalBench overall</span>
+          </div>
+          {% if model.terminal_bench_cost is not None %}
+            <div class="bench-score">
+              <strong>${{ model.terminal_bench_cost|floatformat:2 }}</strong>
+              <span>Avg attempt cost</span>
+            </div>
+          {% endif %}
+        </div>
+      {% endif %}
+      {% if model.safety_rows %}
+        <dl class="spec-list spec-list-pairs">
+          {% for row in model.safety_rows %}
+            <div><dt>{{ row.label }}</dt><dd>{{ row.value }}</dd></div>
+          {% endfor %}
+        </dl>
+        <p class="spec-note">Safety signals reported by the gateway's Enkrypt evaluation.</p>
+      {% elif model.terminal_bench_pct is None %}
+        <p class="spec-note">No benchmark or safety evaluation is attached to this model.</p>
+      {% endif %}
+    </section>
+
+    <section class="spec-section">
+      <h3><span class="spec-num" aria-hidden="true">05</span> Supported parameters</h3>
+      <div class="param-chips">
+        {% for parameter in model.supported_parameters %}
+          <span class="param-chip">{{ parameter }}</span>
+        {% empty %}
+          <span class="muted">None listed</span>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="spec-section">
+      <h3><span class="spec-num" aria-hidden="true">06</span> Metadata</h3>
+      <dl class="spec-list spec-list-pairs">
+        {% for row in model.meta_rows %}
+          <div><dt>{{ row.label }}</dt><dd>{{ row.value }}</dd></div>
+        {% empty %}
+          <p class="spec-note">No extra metadata.</p>
+        {% endfor %}
+      </dl>
+    </section>
+  </div>
+
+  <details class="raw">
+    <summary>
+      <span>Raw gateway JSON</span>
+      <span class="raw-hint">expand</span>
+    </summary>
+    <pre id="detail-json">{{ raw_json }}</pre>
+  </details>
+</article>

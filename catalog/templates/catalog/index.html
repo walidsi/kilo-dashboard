@@ -1,0 +1,208 @@
+{% load static atlas %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f4f0e6" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1110" media="(prefers-color-scheme: dark)">
+  <title>Kilo Model Atlas — the gateway model ledger</title>
+  <link rel="icon" href="{% static 'catalog/favicon.svg' %}" type="image/svg+xml">
+  <meta name="description" content="Browse, filter and copy every model on the Kilo AI gateway: pricing, context windows, reasoning levels and capabilities.">
+  <script>
+    (() => {
+      const root = document.documentElement;
+      let stored = null;
+      try { stored = localStorage.getItem("atlas-theme"); } catch (error) {}
+      if (stored === "light" || stored === "dark") root.dataset.theme = stored;
+      const dark = stored ? stored === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+      root.dataset.themeResolved = dark ? "dark" : "light";
+      root.classList.add("js");
+    })();
+  </script>
+  <link rel="preload" href="{% static 'catalog/fonts/instrument-serif-400.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{% static 'catalog/fonts/instrument-serif-400-italic.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'catalog/fonts/fonts.css' %}">
+  <link rel="stylesheet" href="{% static 'catalog/css/app.css' %}?v=1">
+</head>
+<body data-panel-base="{% url 'model_panel' '__MODEL_ID__' %}">
+  <a class="skip-link" href="#catalog">Skip to the catalog</a>
+
+  <header class="topbar">
+    <a class="brand" href="{% url 'index' %}" aria-label="Kilo Model Atlas home">
+      <span class="brand-mark" aria-hidden="true">✳</span>
+      <span>KILO</span><span class="brand-slash" aria-hidden="true">/</span><span>MODEL ATLAS</span>
+    </a>
+    <div class="topbar-actions">
+      {% if stats.last_sync %}
+        <span class="sync-note">Synced {{ stats.last_sync|date:"M j, H:i" }} UTC</span>
+      {% endif %}
+      <a class="btn ghost gateway-link" href="https://ai-gateway.kilo.ai/api/v1/models" target="_blank" rel="noreferrer noopener">
+        Gateway API <span aria-hidden="true">↗</span>
+      </a>
+      <form class="refresh-form" method="post" action="{% url 'refresh' %}">
+        {% csrf_token %}
+        <button class="btn ghost" type="submit" data-refresh>Refresh</button>
+      </form>
+      <button class="icon-btn theme-toggle" type="button" id="theme-toggle" aria-label="Switch color theme" title="Switch color theme">
+        <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/></svg>
+        <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="pulse" aria-hidden="true"></span> Live catalog · Kilo AI gateway</p>
+        <h1>The model <em>almanac</em><span class="h1-dot" aria-hidden="true">.</span></h1>
+        <p class="deck">Every model on the gateway — priced per million tokens, measured by context, reasoning range and input type. Search it, filter it, copy it, ship it.</p>
+      </div>
+      <dl class="stats" aria-label="Catalog statistics">
+        <div class="stat">
+          <dt>Models</dt>
+          <dd>{{ stats.total }}</dd>
+        </div>
+        <div class="stat">
+          <dt>Providers</dt>
+          <dd>{{ stats.providers }}</dd>
+        </div>
+        <div class="stat">
+          <dt>Free</dt>
+          <dd>{{ stats.free }}</dd>
+        </div>
+        <div class="stat">
+          <dt>Reasoning</dt>
+          <dd>{{ stats.reasoning }}</dd>
+        </div>
+        <div class="stat">
+          <dt>Median context</dt>
+          <dd>{{ stats.median_context|compact }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="catalog" id="catalog" aria-labelledby="catalog-heading">
+      <h2 class="sr-only" id="catalog-heading">Model catalog</h2>
+
+      {% if seed_error %}
+        <div class="notice" role="alert">
+          <strong>Snapshot unavailable.</strong> {{ seed_error }}
+          <span>Use Refresh to pull the live catalog.</span>
+        </div>
+      {% endif %}
+
+      <form class="toolbar" id="filter-form" method="get" action="{% url 'index' %}" role="search">
+        <div class="toolbar-inner">
+          <label class="search">
+            <span class="sr-only">Search models</span>
+            <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 4.5 4.5"/></svg>
+            <input type="search" name="q" value="{{ filters.q }}" placeholder="Search {{ stats.total }} models — name, id, provider…" autocomplete="off" spellcheck="false" data-search>
+            <kbd aria-hidden="true">/</kbd>
+          </label>
+
+          <label class="select">
+            <span class="sr-only">Provider</span>
+            <select name="provider" data-autosubmit>
+              <option value="">All providers</option>
+              {% for provider in provider_options %}
+                <option value="{{ provider.slug }}" {% if filters.provider == provider.slug %}selected{% endif %}>{{ provider.label }} ({{ provider.count }})</option>
+              {% endfor %}
+            </select>
+          </label>
+
+          <label class="select">
+            <span class="sr-only">Reasoning</span>
+            <select name="thinking" data-autosubmit>
+              {% for value, label in thinking_options %}
+                <option value="{{ value }}" {% if filters.thinking == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </label>
+
+          <label class="select">
+            <span class="sr-only">Input modality</span>
+            <select name="modality" data-autosubmit>
+              {% for value, label in modality_options %}
+                <option value="{{ value }}" {% if filters.modality == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </label>
+
+          <label class="select">
+            <span class="sr-only">Minimum context</span>
+            <select name="min_context" data-autosubmit>
+              {% for value, label in context_options %}
+                <option value="{{ value }}" {% if filters.min_context == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </label>
+
+          <label class="free-toggle">
+            <input type="checkbox" name="free" value="1" {% if filters.free %}checked{% endif %} data-autosubmit>
+            <span class="free-box" aria-hidden="true">✓</span>
+            <span>Free</span>
+          </label>
+
+          <label class="select sort-select">
+            <span class="sr-only">Sort order</span>
+            <select name="sort" data-autosubmit>
+              <option value="name" {% if filters.sort == 'name' %}selected{% endif %}>Sort: Name</option>
+              <option value="provider" {% if filters.sort == 'provider' %}selected{% endif %}>Sort: Provider</option>
+              <option value="context" {% if filters.sort == 'context' %}selected{% endif %}>Sort: Context</option>
+              <option value="prompt_price" {% if filters.sort == 'prompt_price' %}selected{% endif %}>Sort: Input price</option>
+              <option value="completion_price" {% if filters.sort == 'completion_price' %}selected{% endif %}>Sort: Output price</option>
+              <option value="newest" {% if filters.sort == 'newest' %}selected{% endif %}>Sort: Newest</option>
+              <option value="bench" {% if filters.sort == 'bench' %}selected{% endif %}>Sort: TerminalBench</option>
+            </select>
+          </label>
+
+          <button class="btn apply" type="submit">Apply</button>
+        </div>
+      </form>
+
+      <noscript>
+        <p class="noscript-note">JavaScript is off. Filters still work — choose your options and press Apply.</p>
+      </noscript>
+
+      <div id="results">
+        {% include "catalog/partials/results.html" %}
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div>
+      <span class="footer-mark" aria-hidden="true">✳</span>
+      Source: <a href="https://ai-gateway.kilo.ai/api/v1/models" target="_blank" rel="noreferrer noopener">ai-gateway.kilo.ai</a>
+      · {{ stats.total }} models / {{ stats.providers }} providers
+    </div>
+    <div>Prices in USD per 1M tokens unless noted · Built with Django</div>
+  </footer>
+
+  <dialog class="model-dialog" id="model-dialog" aria-label="Model details" closedby="any">
+    <div class="dialog-bar">
+      <span class="dialog-kicker">Model spec / Kilo gateway</span>
+      <button class="icon-btn dialog-close" type="button" data-close-dialog aria-label="Close model details">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="dialog-body" id="dialog-body">
+      <p class="dialog-loading">Loading spec…</p>
+    </div>
+  </dialog>
+
+  <div class="toast-stack" id="toast-stack" aria-live="polite">
+    {% for message in messages %}
+      <div class="toast" role="status">
+        <span class="toast-mark" aria-hidden="true"></span>
+        <p>{{ message }}</p>
+        <button class="toast-close" type="button" data-dismiss aria-label="Dismiss notification">×</button>
+      </div>
+    {% endfor %}
+  </div>
+
+  <span class="sr-only" id="copy-status" role="status"></span>
+  <script src="{% static 'catalog/js/app.js' %}?v=1" defer></script>
+</body>
+</html>

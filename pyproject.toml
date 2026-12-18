@@ -1,0 +1,11 @@
+[project]
+name = "kilo-model-atlas"
+version = "0.1.0"
+description = "A Django dashboard for browsing the Kilo AI Gateway model catalog."
+requires-python = ">=3.12"
+dependencies = [
+    "django>=5.2,<6",
+]
+
+[tool.uv]
+package = false

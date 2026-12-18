@@ -1,0 +1,161 @@
+{% load atlas %}
+<div class="result-head">
+  <div class="result-summary">
+    <p class="result-count"><strong>{{ result_count }}</strong> model{{ result_count|pluralize }} <span>of {{ stats.total }}</span></p>
+    <span class="sr-only" role="status">{{ result_count }} models found</span>
+    {% if active_filters %}
+      <ul class="filter-chips" aria-label="Active filters">
+        {% for chip in active_filters %}
+          <li>
+            <a class="filter-chip" href="{{ chip.remove_url }}">
+              {{ chip.label }}
+              <span aria-hidden="true">×</span>
+              <span class="sr-only">Remove filter</span>
+            </a>
+          </li>
+        {% endfor %}
+        <li><a class="filter-clear" href="{% url 'index' %}">Clear all</a></li>
+      </ul>
+    {% endif %}
+  </div>
+
+  <div class="copy-wrap">
+    <button class="btn accent copy-trigger" type="button" popovertarget="copy-menu" aria-haspopup="menu">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/></svg>
+      Copy / export
+      <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+    </button>
+    <div class="copy-menu" id="copy-menu" popover role="menu" aria-label="Copy and export">
+      <p class="menu-label">Copy {{ result_count }} filtered</p>
+      <button type="button" role="menuitem" data-copy-format="json">JSON <span>objects</span></button>
+      <button type="button" role="menuitem" data-copy-format="csv">CSV <span>spreadsheet</span></button>
+      <button type="button" role="menuitem" data-copy-format="markdown">Markdown <span>table</span></button>
+      <button type="button" role="menuitem" data-copy-format="ids">Model IDs <span>one per line</span></button>
+      <hr>
+      <p class="menu-label">Download</p>
+      <a role="menuitem" href="{% url 'export' %}?format=csv&{{ request.GET.urlencode }}">CSV file <span>↓</span></a>
+      <a role="menuitem" href="{% url 'export' %}?format=json&{{ request.GET.urlencode }}">JSON file <span>↓</span></a>
+      <a role="menuitem" href="{% url 'export' %}?format=markdown&{{ request.GET.urlencode }}">Markdown file <span>↓</span></a>
+    </div>
+  </div>
+</div>
+
+{% if models %}
+  <div class="table-wrap" role="region" aria-label="Model results">
+    <table class="models">
+      <caption class="sr-only">Kilo gateway models with pricing, context and reasoning information</caption>
+      <colgroup>
+        <col class="col-model">
+        <col class="col-provider">
+        <col class="col-context">
+        <col class="col-price">
+        <col class="col-price">
+        <col class="col-reasoning">
+        <col class="col-modalities">
+      </colgroup>
+      <thead>
+        <tr>
+          <th scope="col" {% if filters.sort == 'name' %}aria-sort="ascending"{% endif %}>
+            <a class="th-link" href="{% sort_url 'name' %}" data-sort="name">Model{% if filters.sort == 'name' %} <span aria-hidden="true">↑</span>{% endif %}</a>
+          </th>
+          <th scope="col" {% if filters.sort == 'provider' %}aria-sort="ascending"{% endif %}>
+            <a class="th-link" href="{% sort_url 'provider' %}" data-sort="provider">Provider{% if filters.sort == 'provider' %} <span aria-hidden="true">↑</span>{% endif %}</a>
+          </th>
+          <th scope="col" class="num" {% if filters.sort == 'context' %}aria-sort="descending"{% endif %}>
+            <a class="th-link" href="{% sort_url 'context' %}" data-sort="context">Context{% if filters.sort == 'context' %} <span aria-hidden="true">↓</span>{% endif %}</a>
+          </th>
+          <th scope="col" class="num" {% if filters.sort == 'prompt_price' %}aria-sort="ascending"{% endif %}>
+            <a class="th-link" href="{% sort_url 'prompt_price' %}" data-sort="prompt_price">In $/1M{% if filters.sort == 'prompt_price' %} <span aria-hidden="true">↑</span>{% endif %}</a>
+          </th>
+          <th scope="col" class="num" {% if filters.sort == 'completion_price' %}aria-sort="ascending"{% endif %}>
+            <a class="th-link" href="{% sort_url 'completion_price' %}" data-sort="completion_price">Out $/1M{% if filters.sort == 'completion_price' %} <span aria-hidden="true">↑</span>{% endif %}</a>
+          </th>
+          <th scope="col">Reasoning</th>
+          <th scope="col">Inputs</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for model in models %}
+          <tr class="model-row" style="--h: {{ model.provider_hue }}" data-model-id="{{ model.model_id }}" data-panel-url="{% url 'model_panel' model.model_id %}">
+            <th scope="row" class="cell-model">
+              <div class="model-heading">
+                <a class="model-open" href="{% url 'model_panel' model.model_id %}" data-open-model data-model-id="{{ model.model_id }}">
+                  {{ model.name }}
+                </a>
+                {% if model.is_free %}<span class="badge badge-free">Free</span>{% endif %}
+                {% if model.is_alias %}<span class="badge" title="Alias of {{ model.alias_target }}">Alias</span>{% endif %}
+                {% if model.is_retiring %}<span class="badge badge-warn" title="Retires {{ model.retires_on|date:'M j, Y' }}">Retires {{ model.retires_on|date:"M Y" }}</span>{% endif %}
+                {% if model.may_train_on_prompts %}<span class="badge badge-warn">Trains on prompts</span>{% endif %}
+              </div>
+              <div class="model-id-line">
+                <code>{{ model.model_id }}</code>
+                <button class="icon-btn copy-id" type="button" data-copy="{{ model.model_id }}" aria-label="Copy model ID {{ model.model_id }}" title="Copy model ID">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="1.5"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/></svg>
+                </button>
+              </div>
+              <p class="model-desc">{{ model.description }}</p>
+            </th>
+            <td data-label="Provider">
+              <span class="provider"><i class="provider-dot" aria-hidden="true"></i>{{ model.provider_label }}</span>
+            </td>
+            <td data-label="Context" class="num">
+              <span class="cell-value">
+                <span class="cell-strong">{{ model.context_length|compact }}</span>
+                <small>tokens</small>
+              </span>
+            </td>
+            <td data-label="Input $/1M" class="num price">
+              <span class="cell-value">
+                <span class="cell-strong{% if model.variable_pricing %} varies{% endif %}">{{ model.prompt_price_display }}</span>
+                <small>/1M</small>
+              </span>
+            </td>
+            <td data-label="Output $/1M" class="num price">
+              <span class="cell-value">
+                <span class="cell-strong{% if model.variable_pricing %} varies{% endif %}">{{ model.completion_price_display }}</span>
+                <small>/1M</small>
+              </span>
+            </td>
+            <td data-label="Reasoning">
+              <span class="cell-value">
+                <div class="reasoning" title="Reasoning levels: {{ model.levels_display }}">
+                  <span class="meter" aria-hidden="true">
+                    {% for lit in model.reasoning_meter %}<i class="{% if lit %}on{% endif %}"></i>{% endfor %}
+                  </span>
+                  <span class="level">{{ model.thinking_label }}</span>
+                </div>
+                <small class="reasoning-note">{{ model.levels_display }}</small>
+              </span>
+            </td>
+            <td data-label="Inputs">
+              <span class="cell-value">
+                <div class="mods">
+                  {% for modality in model.modality_summary %}
+                    <span>{{ modality }}</span>
+                  {% empty %}
+                    <span class="muted">—</span>
+                  {% endfor %}
+                  {% if model.modality_overflow %}<span class="mod-more">+{{ model.modality_overflow }}</span>{% endif %}
+                </div>
+              </span>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <p class="table-note">
+    Prices are USD per 1M tokens unless marked otherwise. Reasoning bars show the highest available effort level.
+    Click a model to open its full spec sheet.
+  </p>
+{% else %}
+  <div class="empty">
+    <p class="empty-kicker">No entries</p>
+    <h3>Nothing in the ledger matches.</h3>
+    <p>Try a broader search, or clear the filters to see all {{ stats.total }} models.</p>
+    <a class="btn accent" href="{% url 'index' %}">Clear all filters</a>
+  </div>
+{% endif %}
+
+{{ copy_data|json_script:"models-data" }}
