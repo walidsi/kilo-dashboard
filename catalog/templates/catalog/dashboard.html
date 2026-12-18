@@ -1,0 +1,186 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Explore model capabilities, context windows, and pricing across the Kilo AI Gateway.">
+  <title>Model Catalog · Kilo Gateway</title>
+  <script src="{% static 'catalog/theme.js' %}?v=20261217-2"></script>
+  <link rel="stylesheet" href="{% static 'catalog/dashboard.css' %}?v=20261217-2">
+  <script type="module" src="{% static 'catalog/dashboard.js' %}?v=20261217-2"></script>
+</head>
+<body data-models-url="{% url 'models' %}">
+  <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-mark" viewBox="0 0 24 24"><path d="M4 4h5v16H4zM19 4h-5l-5 8 5 8h6l-6-8z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="m13 2-9 12h7l-1 8 10-12h-7l1-8z"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5zm-9 9 9 5 9-5M3 16l9 5 9-5"/></symbol>
+    <symbol id="i-cube" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3zm0 9 8-4.5M12 12 4 7.5M12 12v9"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6L12 2z"/></symbol>
+    <symbol id="i-brain" viewBox="0 0 24 24"><path d="M12 18V6a3 3 0 0 0-5.9-.7A3.5 3.5 0 0 0 4 11a4 4 0 0 0 2.7 7.4A2.7 2.7 0 0 0 12 18Zm0 0a2.7 2.7 0 0 0 5.3.4A4 4 0 0 0 20 11a3.5 3.5 0 0 0-2.1-5.7A3 3 0 0 0 12 6M8 10l4 2 4-2"/></symbol>
+    <symbol id="i-up-right" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 10A8 8 0 0 0 6 6L3 9m0-5v5h5m-4 5a8 8 0 0 0 14 4l3-3m0 5v-5h-5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16M8 4v6m8 4v6"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-theme" viewBox="0 0 24 24"><path d="M20.9 13.3A8.9 8.9 0 0 1 10.7 3.1a9 9 0 1 0 10.2 10.2Z"/></symbol>
+    <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="16" rx="1"/><rect x="14" y="4" width="7" height="16" rx="1"/><path d="M6 9h1m-1 4h1m10-4h1m-1 4h1"/></symbol>
+  </svg>
+  <a class="skip-link" href="#catalog">Skip to catalog</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="{% url 'dashboard' %}">
+        <span class="brand-mark"><svg aria-hidden="true"><use href="#i-mark"></use></svg></span>
+        <span>Kilo<span class="brand-accent">.</span></span>
+        <span class="brand-section">AI Gateway</span>
+      </a>
+      <div class="header-actions">
+        <a class="source-link" href="https://ai-gateway.kilo.ai/api/v1/models" target="_blank" rel="noopener noreferrer">Gateway API <svg aria-hidden="true"><use href="#i-up-right"></use></svg></a>
+        <label id="theme-control" class="select-field theme-field" hidden>
+          <svg aria-hidden="true"><use href="#i-theme"></use></svg>
+          <span class="sr-only">Color theme</span>
+          <select id="theme"><option value="">System</option><option value="light">Light</option><option value="dark">Dark</option></select>
+          <svg aria-hidden="true"><use href="#i-down"></use></svg>
+        </label>
+      </div>
+    </div>
+  </header>
+  <main class="shell">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-art" aria-hidden="true"></div>
+      <div class="hero-content">
+        <p class="eyebrow hero-label"><span></span> KILO AI GATEWAY <span class="hero-divider"></span> MODEL INDEX</p>
+        <h1 id="page-title">Model catalog<span>.</span></h1>
+        <p>Explore the models on Kilo Gateway. Compare capabilities, context windows, and pricing to find the right fit.</p>
+      </div>
+      <p class="hero-caption" aria-hidden="true">FIG 01 <span></span> MODEL SPACE</p>
+    </section>
+    <section class="metrics" aria-label="Catalog overview">
+      <div class="metric"><span class="metric-icon"><svg aria-hidden="true"><use href="#i-cube"></use></svg></span><div><span class="metric-label">Available models</span><strong id="total-models">—</strong></div></div>
+      <div class="metric"><span class="metric-icon"><svg aria-hidden="true"><use href="#i-layers"></use></svg></span><div><span class="metric-label">Model providers</span><strong id="total-providers">—</strong></div></div>
+      <div class="metric"><span class="metric-icon"><svg aria-hidden="true"><use href="#i-brain"></use></svg></span><div><span class="metric-label">Reasoning models</span><strong id="total-reasoning">—</strong></div></div>
+      <div class="metric"><span class="metric-icon"><svg aria-hidden="true"><use href="#i-bolt"></use></svg></span><div><span class="metric-label">Free models</span><strong id="total-free">—</strong></div></div>
+    </section>
+    <div class="workspace">
+      <aside class="sidebar" aria-label="Catalog views">
+        <p class="eyebrow sidebar-heading">WORKSPACE</p>
+        <div class="view-list" id="views">
+          <button class="view-button" data-view="all" aria-pressed="true"><svg aria-hidden="true"><use href="#i-grid"></use></svg>All models<span id="nav-all">—</span></button>
+          <button class="view-button" data-view="saved" aria-pressed="false"><svg aria-hidden="true"><use href="#i-star"></use></svg>Saved models<span id="nav-saved">0</span></button>
+          <button class="view-button" data-view="free" aria-pressed="false"><svg aria-hidden="true"><use href="#i-bolt"></use></svg>Free models<span id="nav-free">—</span></button>
+        </div>
+        <div class="source-card">
+          <span class="eyebrow source-heading"><span id="source-dot" class="source-dot"></span><span id="source-status">CONNECTING</span></span>
+          <p id="source-time">Waiting for the gateway</p>
+          <button id="reload" class="source-refresh" type="button"><svg aria-hidden="true"><use href="#i-refresh"></use></svg>Check for updates</button>
+        </div>
+      </aside>
+      <section id="catalog" aria-labelledby="catalog-title" tabindex="-1">
+        <header class="catalog-header">
+          <div><h2 id="catalog-title">Explore models</h2><p id="catalog-intro">Browse the models available through Kilo Gateway.</p></div>
+          <button id="copy-results" class="button secondary" type="button" disabled><svg aria-hidden="true"><use href="#i-copy"></use></svg>Copy results</button>
+        </header>
+        <form id="filters" class="filters" role="search" aria-label="Filter models">
+          <label class="search-field">
+            <svg aria-hidden="true"><use href="#i-search"></use></svg>
+            <span class="sr-only">Search by model name or ID</span>
+            <input id="search" type="search" placeholder="Search models by name or ID…" autocomplete="off" maxlength="160">
+            <kbd aria-hidden="true">/</kbd>
+          </label>
+          <label class="select-field"><span class="sr-only">Provider</span><select id="provider"><option value="">All providers</option></select><svg aria-hidden="true"><use href="#i-down"></use></svg></label>
+          <label class="select-field"><span class="sr-only">Capability</span><select id="capability"><option value="">Any capability</option><option value="reasoning">Reasoning</option><option value="tools">Tool calling</option><option value="vision">Image input</option><option value="image-output">Image output</option><option value="audio">Audio input or output</option><option value="video">Video input or output</option></select><svg aria-hidden="true"><use href="#i-down"></use></svg></label>
+          <label class="select-field sort-field"><svg aria-hidden="true"><use href="#i-sliders"></use></svg><span class="sr-only">Sort models</span><select id="sort"><option value="gateway">Gateway order</option><option value="name">Name: A to Z</option><option value="context">Largest context</option><option value="input">Lowest input price</option><option value="output">Lowest output price</option></select><svg aria-hidden="true"><use href="#i-down"></use></svg></label>
+        </form>
+        <div id="compare-tray" class="compare-tray" hidden>
+          <div class="compare-tray-body">
+            <div class="compare-tray-summary"><svg aria-hidden="true"><use href="#i-compare"></use></svg><span id="compare-count" role="status"></span></div>
+            <ul id="compare-selection" class="compare-selection" aria-label="Selected models"></ul>
+          </div>
+          <div class="compare-tray-actions">
+            <button id="compare-clear" class="text-button" type="button">Clear selection</button>
+            <button id="compare-open" class="button primary" type="button" aria-haspopup="dialog" disabled>Compare models</button>
+          </div>
+        </div>
+        <div class="results-meta">
+          <div><span id="result-count" role="status">Loading catalog…</span><button id="clear" class="text-button" type="button" hidden>Clear filters</button></div>
+          <span class="units">USD / 1M tokens</span>
+        </div>
+        <p class="notice" id="notice" role="status" hidden></p>
+        <div id="results" class="results" aria-busy="true">
+          <div id="skeleton" class="skeleton" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+          <div id="table-scroll" class="table-scroll" role="region" aria-label="Model results" tabindex="0" hidden>
+            <table>
+              <caption class="sr-only">Models with context, reasoning, and token prices in USD per million tokens</caption>
+              <thead><tr><th scope="col" class="compare-column"><span class="sr-only">Select to compare</span><svg aria-hidden="true"><use href="#i-compare"></use></svg></th><th scope="col">Model</th><th scope="col">Context</th><th scope="col">Thinking</th><th scope="col">Input</th><th scope="col">Output</th><th scope="col"><span class="sr-only">Quick actions</span></th></tr></thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <div id="empty" class="empty" hidden>
+            <span class="empty-icon"><svg aria-hidden="true"><use href="#i-search"></use></svg></span>
+            <h3 id="empty-title"></h3><p id="empty-description"></p>
+            <button id="empty-action" class="button secondary" type="button"></button>
+          </div>
+          <footer id="pagination" class="pagination" hidden>
+            <span id="page-range"></span>
+            <div class="page-controls"><button id="previous" class="icon-button" type="button" aria-label="Previous page"><svg aria-hidden="true"><use href="#i-left"></use></svg></button><span id="page-number" aria-live="polite"></span><button id="next" class="icon-button" type="button" aria-label="Next page"><svg aria-hidden="true"><use href="#i-right"></use></svg></button></div>
+          </footer>
+        </div>
+        <noscript><p class="notice">JavaScript is required to browse this catalog. You can also <a href="https://ai-gateway.kilo.ai/api/v1/models">open the Gateway API directly</a>.</p></noscript>
+        <p class="catalog-footnote"><svg aria-hidden="true"><use href="#i-info"></use></svg>Select two or more models to compare them. Token rates are listed in USD per million tokens.</p>
+      </section>
+    </div>
+  </main>
+  <footer class="shell site-footer"><span>Kilo AI Gateway · Model catalog</span><span>Catalog data provided by Kilo Gateway</span></footer>
+  <dialog id="details" class="details" aria-labelledby="detail-title">
+    <div class="detail-top"><span class="eyebrow">MODEL DETAILS</span><form method="dialog"><button class="icon-button" aria-label="Close model details" autofocus><svg aria-hidden="true"><use href="#i-close"></use></svg></button></form></div>
+    <div class="detail-content">
+      <div id="detail-brand" class="provider-mark detail-mark" aria-hidden="true"></div>
+      <h2 id="detail-title"></h2><code id="detail-id"></code>
+      <p id="detail-description"></p>
+      <div class="detail-actions">
+        <button id="detail-copy-id" class="button primary" type="button"><svg aria-hidden="true"><use href="#i-copy"></use></svg>Copy ID</button>
+        <button id="detail-copy-json" class="button secondary" type="button">Copy JSON</button>
+        <button id="detail-save" class="button secondary" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#i-star"></use></svg><span id="detail-save-label">Save model</span></button>
+      </div>
+      <p id="detail-feedback" class="detail-feedback" role="status"></p>
+      <section class="detail-section"><h3>Specifications</h3><dl id="detail-specs"></dl></section>
+      <section class="detail-section"><h3>Pricing</h3><p>Token rates are per million tokens. All prices are in USD.</p><dl id="detail-prices"></dl></section>
+      <section class="detail-section" id="detail-capabilities"><h3>Supported parameters</h3><ul id="detail-parameters" class="tags"></ul></section>
+      <section class="detail-section" id="detail-variants-section" hidden><h3>Thinking options</h3><pre id="detail-variants"></pre></section>
+      <section class="detail-section" id="detail-routes-section" hidden><h3>Routing candidates</h3><ul id="detail-routes" class="tags"></ul></section>
+      <section class="detail-section">
+        <h3><label for="note">Personal note</label></h3><p id="note-help">Only stored in this browser. Up to 500 characters.</p>
+        <form id="note-form" novalidate>
+          <textarea id="note" rows="3" maxlength="500" aria-describedby="note-help" aria-invalid="false" placeholder="What would you use this model for?"></textarea>
+          <p id="note-error" class="field-error" hidden></p>
+          <div class="note-actions"><button class="button secondary" type="submit">Save note</button><button id="delete-note" class="text-button" type="button" hidden>Delete note</button><button id="undo-note" class="text-button" type="button" hidden>Undo delete</button></div>
+        </form>
+      </section>
+    </div>
+  </dialog>
+  <dialog id="compare-dialog" class="compare-dialog" aria-labelledby="compare-title">
+    <header class="compare-header">
+      <div><p class="eyebrow">MODEL COMPARISON</p><h2 id="compare-title">Compare models</h2><p>Token rates are in USD per million tokens.</p></div>
+      <form method="dialog"><button class="icon-button" type="submit" aria-label="Close model comparison" autofocus><svg aria-hidden="true"><use href="#i-close"></use></svg></button></form>
+    </header>
+    <div class="compare-toolbar"><label><input type="checkbox" id="compare-differences">Show differences only</label><span id="compare-visible" role="status"></span></div>
+    <div class="compare-scroll" role="region" aria-label="Side-by-side model comparison" tabindex="0">
+      <table class="compare-table">
+        <caption class="sr-only">Selected models and their specifications</caption>
+        <thead id="compare-columns"></thead>
+        <tbody id="compare-values"></tbody>
+      </table>
+    </div>
+  </dialog>
+  <div class="toast" id="toast" role="status"></div>
+</body>
+</html>

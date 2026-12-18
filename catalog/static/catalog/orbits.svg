@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 550 260" fill="none">
+  <defs>
+    <pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse">
+      <path d="M22 0H0v22" stroke="#89dfc5" stroke-opacity=".11"/>
+    </pattern>
+    <radialGradient id="fade" cx=".61" cy=".52" r=".53">
+      <stop stop-color="white"/>
+      <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="grid-fade"><rect width="550" height="260" fill="url(#fade)"/></mask>
+    <linearGradient id="orbit" x1="139" y1="223" x2="475" y2="40" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#4ca48d" stop-opacity=".24"/>
+      <stop offset=".62" stop-color="#92f2cf" stop-opacity=".82"/>
+      <stop offset="1" stop-color="#92f2cf" stop-opacity=".22"/>
+    </linearGradient>
+  </defs>
+  <rect width="550" height="260" fill="url(#grid)" mask="url(#grid-fade)"/>
+  <g transform="translate(334 132)">
+    <path d="M-163 0h326M0-112v224" stroke="#9de5d3" stroke-opacity=".23" stroke-dasharray="2 6"/>
+    <g stroke="url(#orbit)">
+      <circle r="101"/><circle r="83" stroke-opacity=".58"/><circle r="61" stroke-opacity=".38"/>
+      <ellipse rx="146" ry="44" transform="rotate(-22)"/>
+      <ellipse rx="146" ry="44" transform="rotate(22)" stroke-opacity=".62"/>
+      <ellipse rx="99" ry="36" transform="rotate(68)" stroke-opacity=".66"/>
+      <ellipse rx="99" ry="36" transform="rotate(-68)" stroke-opacity=".48"/>
+    </g>
+    <path d="M0-27 23-13v26L0 27l-23-14v-26L0-27Z" fill="#173f3a" stroke="#8df4cf"/>
+    <path d="m-23-13 23 14 23-14M0 1v26M-12-7 11-21" stroke="#8df4cf" stroke-opacity=".68"/>
+    <circle cx="83" cy="-58" r="8" fill="#8df4cf" fill-opacity=".12"/>
+    <circle cx="83" cy="-58" r="3.2" fill="#a9ffda"/>
+    <circle cx="-119" cy="52" r="3" fill="#65d9b5"/>
+    <circle cx="32" cy="80" r="2.4" fill="#65d9b5"/>
+    <circle cx="-54" cy="-66" r="2.4" fill="#65d9b5"/>
+  </g>
+  <path d="M417 74h57l23-23h25M215 184h-34l-19 19h-28" stroke="#78cdaf" stroke-opacity=".35"/>
+  <path d="M521 47v8m-4-4h8M133 199v8m-4-4h8" stroke="#78cdaf" stroke-opacity=".55"/>
+</svg>
