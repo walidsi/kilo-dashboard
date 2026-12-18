@@ -1,0 +1,124 @@
+<div id="compare-tray" class="compare-tray" role="region" aria-label="Comparison tray" hidden>
+  <div id="compare-tray-models" class="compare-tray-models"></div>
+  <div class="compare-tray-actions">
+    <button class="btn btn-primary btn-sm" type="button" data-action="open-compare">
+      <svg class="icon" aria-hidden="true"><use href="#i-columns-3"></use></svg>
+      <span>Compare</span>
+      <span id="compare-tray-count" class="btn-count">0</span>
+    </button>
+    <button class="icon-button icon-button-sm" type="button" data-action="clear-compare" aria-label="Clear comparison" title="Clear comparison">
+      <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+    </button>
+  </div>
+</div>
+
+<div id="toast-region" popover="manual" role="region" aria-label="Notifications" class="toast-region"></div>
+<div id="sr-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+<dialog id="model-dialog" class="dialog dialog-sheet" aria-labelledby="model-dialog-title">
+  <div class="sheet-frame">
+    <header class="sheet-head">
+      <div>
+        <p class="eyebrow">Model dossier</p>
+        <p id="model-dialog-kicker" class="sheet-kicker">Gateway record</p>
+      </div>
+      <button class="icon-button" type="button" data-action="close-dialog" data-dialog="model-dialog" aria-label="Close model details">
+        <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+      </button>
+    </header>
+    <div id="model-dialog-body" class="sheet-scroll" tabindex="-1"></div>
+    <footer class="sheet-foot">
+      <span>Token prices in USD per 1M · per-use prices marked</span>
+      <button class="btn btn-secondary btn-sm" type="button" data-action="close-dialog" data-dialog="model-dialog">Close</button>
+    </footer>
+  </div>
+</dialog>
+
+<dialog id="compare-dialog" class="dialog dialog-wide" aria-labelledby="compare-dialog-title">
+  <header class="dialog-head">
+    <div>
+      <p class="eyebrow">Side by side</p>
+      <h2 id="compare-dialog-title">Compare models</h2>
+    </div>
+    <button class="icon-button" type="button" data-action="close-dialog" data-dialog="compare-dialog" aria-label="Close comparison">
+      <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+    </button>
+  </header>
+  <div id="compare-dialog-body" class="dialog-body dialog-body-compare"></div>
+  <footer class="dialog-foot">
+    <p class="dialog-foot-note">Token prices in USD per 1M. Lowest published price is marked; variable and unpublished prices are excluded.</p>
+    <div class="dialog-foot-actions">
+      <button class="btn btn-ghost" type="button" data-action="clear-compare">Clear all</button>
+      <button class="btn btn-secondary" type="button" data-action="close-dialog" data-dialog="compare-dialog">Done</button>
+    </div>
+  </footer>
+</dialog>
+
+<dialog id="views-dialog" class="dialog dialog-medium" aria-labelledby="views-dialog-title">
+  <header class="dialog-head">
+    <div>
+      <p class="eyebrow">Your shortlists</p>
+      <h2 id="views-dialog-title">Saved views</h2>
+    </div>
+    <button class="icon-button" type="button" data-action="close-dialog" data-dialog="views-dialog" aria-label="Close saved views">
+      <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+    </button>
+  </header>
+  <div id="views-inline-status" class="inline-status" role="status" hidden></div>
+  <div id="views-dialog-body" class="dialog-body"></div>
+  <footer class="dialog-foot">
+    <p class="dialog-foot-note">Saved views live in this browser only.</p>
+    <div class="dialog-foot-actions">
+      <button class="btn btn-secondary" type="button" data-action="close-dialog" data-dialog="views-dialog">Done</button>
+    </div>
+  </footer>
+</dialog>
+
+<dialog id="save-view-dialog" class="dialog dialog-small" aria-labelledby="save-view-title">
+  <form id="save-view-form" novalidate>
+    <header class="dialog-head">
+      <div>
+        <p class="eyebrow">Keep this lens</p>
+        <h2 id="save-view-title">Save this view</h2>
+      </div>
+      <button class="icon-button" type="button" data-action="close-dialog" data-dialog="save-view-dialog" aria-label="Close save view dialog">
+        <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+      </button>
+    </header>
+    <div class="dialog-body">
+      <p id="save-view-help" class="dialog-lede">Save the current search, filters, sort and layout as a reusable view.</p>
+      <div class="field-group">
+        <label for="view-name-input">View name</label>
+        <div class="input-with-count">
+          <input id="view-name-input" name="viewName" type="text" autocomplete="off" placeholder="e.g. Vision models under $1" aria-describedby="view-name-help" aria-invalid="false">
+          <span id="view-name-count" class="input-count" aria-hidden="true">0 / 40</span>
+        </div>
+        <p id="view-name-help" class="field-hint">Use 2–40 characters. You can rename it later.</p>
+        <p id="view-name-error" class="field-error" role="alert" hidden></p>
+      </div>
+    </div>
+    <footer class="dialog-foot">
+      <div class="dialog-foot-actions dialog-foot-actions-end">
+        <button class="btn btn-secondary" type="button" data-action="close-dialog" data-dialog="save-view-dialog">Cancel</button>
+        <button class="btn btn-primary" id="save-view-submit" type="submit">
+          <svg class="icon" aria-hidden="true"><use href="#i-bookmark"></use></svg>
+          Save view
+        </button>
+      </div>
+    </footer>
+  </form>
+</dialog>
+
+<dialog id="confirm-dialog" class="dialog dialog-small dialog-confirm" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+  <div class="confirm-mark" aria-hidden="true">
+    <svg class="icon" aria-hidden="true"><use href="#i-triangle-alert"></use></svg>
+  </div>
+  <h2 id="confirm-title">Delete saved view?</h2>
+  <p id="confirm-message" class="confirm-message"></p>
+  <footer class="dialog-foot">
+    <div class="dialog-foot-actions dialog-foot-actions-end">
+      <button class="btn btn-secondary" id="confirm-cancel" type="button" data-action="close-dialog" data-dialog="confirm-dialog" autofocus>Keep it</button>
+      <button class="btn btn-danger" id="confirm-submit" type="button" data-action="confirm-dialog-accept">Delete view</button>
+    </div>
+  </footer>
+</dialog>

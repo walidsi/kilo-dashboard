@@ -1,0 +1,482 @@
+{% load static catalog_tags %}
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kilo Atlas — Every model, on the record</title>
+  <meta name="description" content="Explore every model on the Kilo AI Gateway. Compare pricing, thinking levels, context windows and capabilities, then copy or export the data you need.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f3f1ea">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <link rel="icon" type="image/svg+xml" href="{% static 'catalog/favicon.svg' %}">
+  <link rel="preload" type="font/woff2" href="{% static 'catalog/fonts/instrument-serif-400-normal.woff2' %}" as="font" crossorigin>
+  <link rel="preload" type="font/woff2" href="{% static 'catalog/fonts/manrope-400-800-normal.woff2' %}" as="font" crossorigin>
+  <link rel="stylesheet" href="{% static 'catalog/css/app.css' %}?v={{ asset_version }}">
+  <script>
+    (function () {
+      try {
+        var stored = JSON.parse(localStorage.getItem("kilo-atlas:v1") || "null");
+        var theme = stored && stored.theme;
+        if (theme !== "light" && theme !== "dark") {
+          theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.style.colorScheme = theme;
+      } catch (error) {
+        document.documentElement.dataset.theme = "light";
+      }
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to catalog</a>
+  {% include "catalog/partials/icons.html" %}
+
+  <header class="site-header" id="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/" aria-label="Kilo Atlas — model index home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 36 36" focusable="false">
+            <path d="M10 8v20M10 18l9.5-10M12.5 16.5 22.5 28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path>
+            <circle cx="25.5" cy="10" r="2.6" fill="var(--accent)"></circle>
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <span class="brand-name">Kilo Atlas</span>
+          <span class="brand-sub">Gateway model index</span>
+        </span>
+      </a>
+
+      <nav class="primary-nav" aria-label="Primary navigation">
+        <button class="nav-item" type="button" data-action="nav-scope" data-scope="all" aria-current="page">
+          <svg class="icon" aria-hidden="true"><use href="#i-database"></use></svg>
+          <span>Models</span>
+          <span class="nav-count" id="nav-models-count">{{ summary.total_models }}</span>
+        </button>
+        <button class="nav-item" type="button" data-action="nav-scope" data-scope="watchlist">
+          <svg class="icon" aria-hidden="true"><use href="#i-star"></use></svg>
+          <span>Watchlist</span>
+          <span class="nav-count" id="nav-watchlist-count">0</span>
+        </button>
+        <button class="nav-item" type="button" data-action="open-compare">
+          <svg class="icon" aria-hidden="true"><use href="#i-columns-3"></use></svg>
+          <span>Compare</span>
+          <span class="nav-count" id="nav-compare-count">0</span>
+        </button>
+      </nav>
+
+      <div class="header-actions">
+        <span class="sync-pill" id="header-status" data-state="{% if catalog.stale %}stale{% else %}live{% endif %}" title="Catalog status">
+          <span class="sync-dot" aria-hidden="true"></span>
+          <span id="header-status-label">{% if catalog.stale %}Cached{% else %}Live index{% endif %}</span>
+        </span>
+        <button class="btn btn-quiet refresh-button" id="refresh-button" type="button" data-action="refresh-catalog">
+          <svg class="icon" aria-hidden="true"><use href="#i-refresh-cw"></use></svg>
+          <span class="refresh-label">Refresh</span>
+        </button>
+        <button class="icon-button" id="theme-toggle" type="button" data-action="toggle-theme" aria-label="Switch to dark theme" title="Switch theme">
+          <svg class="icon" aria-hidden="true"><use href="#i-moon"></use></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-shell" id="main-content">
+    <div class="data-banner" id="data-banner" role="status" {% if not catalog.stale %}hidden{% endif %}>
+      <svg class="icon" aria-hidden="true"><use href="#i-triangle-alert"></use></svg>
+      <div class="data-banner-copy">
+        <strong id="data-banner-title">{% if catalog.models %}Showing the last good snapshot{% else %}The gateway is out of reach{% endif %}</strong>
+        <span id="data-banner-text">{% if catalog.stale %}{{ catalog.error|default:"The catalog could not be refreshed." }} You can keep exploring the cached index or try again.{% endif %}</span>
+      </div>
+      <button class="btn btn-secondary btn-sm" type="button" data-action="refresh-catalog">
+        <svg class="icon" aria-hidden="true"><use href="#i-refresh-cw"></use></svg>
+        Try again
+      </button>
+    </div>
+
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>Kilo Gateway · Model index</p>
+        <h1 id="hero-title">Every model,<br><em>on the record.</em></h1>
+        <p class="hero-lede">Price, thinking range and context, set side by side across the Kilo gateway. A calmer way to choose what to build with next.</p>
+        <div class="hero-notes">
+          <span class="hero-note">
+            <svg class="icon" aria-hidden="true"><use href="#i-circle-check"></use></svg>
+            <span><strong>One index.</strong> {{ summary.provider_count }} labs, zero tab-hopping.</span>
+          </span>
+          <span class="hero-note">
+            <svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg>
+            <span>Snapshot <time id="hero-updated" datetime="{{ catalog.fetched_at|default:'' }}">{{ catalog.fetched_at|default:"not yet loaded" }}</time></span>
+          </span>
+        </div>
+      </div>
+
+      <aside class="index-card" aria-label="Catalog snapshot">
+        <div class="index-card-top">
+          <span class="mono-label">Index card</span>
+          <span class="mono-label">No. 001</span>
+        </div>
+        <div class="index-card-main">
+          <span class="index-total" id="hero-total">{{ summary.total_models }}</span>
+          <span class="index-caption">models,<br>mapped.</span>
+        </div>
+        <div class="index-card-rule" aria-hidden="true"></div>
+        <dl class="index-card-facts">
+          <div>
+            <dt>Labs</dt>
+            <dd id="hero-labs">{{ summary.provider_count }}</dd>
+          </div>
+          <div>
+            <dt>Thinking-ready</dt>
+            <dd id="hero-reasoning">{{ summary.reasoning_count }}</dd>
+          </div>
+          <div>
+            <dt>Free to use</dt>
+            <dd id="hero-free">{{ summary.free_count }}</dd>
+          </div>
+        </dl>
+        <svg class="compass-art" viewBox="0 0 140 140" aria-hidden="true" focusable="false">
+          <circle cx="70" cy="70" r="58" fill="none" stroke="currentColor" stroke-width="1"></circle>
+          <circle cx="70" cy="70" r="42" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="2 6"></circle>
+          <path d="M70 6v18M70 116v18M6 70h18M116 70h18" fill="none" stroke="currentColor" stroke-width="1"></path>
+          <path d="m89 51-10 28-28 10 10-28z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"></path>
+          <circle cx="70" cy="70" r="4" fill="var(--accent)"></circle>
+        </svg>
+      </aside>
+    </section>
+
+    <section class="stat-strip" aria-label="Catalog at a glance">
+      <article class="stat-card">
+        <div class="stat-head">
+          <span class="stat-index">01</span>
+          <span class="stat-icon"><svg class="icon" aria-hidden="true"><use href="#i-sparkles"></use></svg></span>
+        </div>
+        <p class="stat-label">Reasoning-ready</p>
+        <p class="stat-value"><span data-stat="reasoning_count">{{ summary.reasoning_count }}</span></p>
+        <p class="stat-note"><span id="stat-reasoning-share">—</span> of the index can think</p>
+        <div class="stat-bar" aria-hidden="true"><span id="stat-reasoning-bar"></span></div>
+      </article>
+      <article class="stat-card">
+        <div class="stat-head">
+          <span class="stat-index">02</span>
+          <span class="stat-icon"><svg class="icon" aria-hidden="true"><use href="#i-maximize-2"></use></svg></span>
+        </div>
+        <p class="stat-label">Context ceiling</p>
+        <p class="stat-value"><span data-stat="max_context">{{ summary.max_context|tokens }}</span></p>
+        <p class="stat-note">tokens in the widest window</p>
+      </article>
+      <article class="stat-card">
+        <div class="stat-head">
+          <span class="stat-index">03</span>
+          <span class="stat-icon"><svg class="icon" aria-hidden="true"><use href="#i-circle-dollar-sign"></use></svg></span>
+        </div>
+        <p class="stat-label">Zero-cost access</p>
+        <p class="stat-value"><span data-stat="free_count">{{ summary.free_count }}</span></p>
+        <p class="stat-note">models with $0 input &amp; output</p>
+      </article>
+      <article class="stat-card">
+        <div class="stat-head">
+          <span class="stat-index">04</span>
+          <span class="stat-icon"><svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"></use></svg></span>
+        </div>
+        <p class="stat-label">Input price band</p>
+        <p class="stat-value"><span data-stat="input_band">{{ summary.min_paid_input_price|usd_short }}–{{ summary.max_input_price|usd_short }}</span></p>
+        <p class="stat-note">per 1M tokens · cheapest paid to priciest</p>
+      </article>
+    </section>
+
+    <section class="catalog-section" id="catalog-section" aria-labelledby="catalog-heading">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Browse the catalog</p>
+          <h2 id="catalog-heading">Models</h2>
+        </div>
+        <p class="section-note" id="section-note">Search, filter and pull the data you need.</p>
+      </div>
+
+      <div class="toolbar" id="toolbar">
+        <div class="toolbar-row toolbar-row-primary">
+          <form class="search-form" id="search-form" role="search">
+            <label class="visually-hidden" for="search-input">Search models</label>
+            <svg class="icon search-icon" aria-hidden="true"><use href="#i-search"></use></svg>
+            <input id="search-input" type="search" placeholder="Search models, IDs, providers…" autocomplete="off" spellcheck="false" enterkeyhint="search">
+            <button class="icon-button icon-button-xs search-clear" id="clear-search" type="button" data-action="clear-search" aria-label="Clear search" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+            </button>
+            <kbd class="search-kbd" aria-hidden="true">/</kbd>
+          </form>
+
+          <label class="select-control" for="sort-select">
+            <span class="visually-hidden">Sort models</span>
+            <svg class="icon select-leading-icon" aria-hidden="true"><use href="#i-arrow-up-down"></use></svg>
+            <select id="sort-select">
+              <option value="newest">Newest first</option>
+              <optgroup label="Name">
+                <option value="name-asc">A → Z</option>
+                <option value="name-desc">Z → A</option>
+              </optgroup>
+              <optgroup label="Context">
+                <option value="context-desc">Widest window</option>
+                <option value="context-asc">Smallest window</option>
+              </optgroup>
+              <optgroup label="Input price">
+                <option value="input-asc">Lowest first</option>
+                <option value="input-desc">Highest first</option>
+              </optgroup>
+              <optgroup label="Output price">
+                <option value="output-asc">Lowest first</option>
+                <option value="output-desc">Highest first</option>
+              </optgroup>
+              <optgroup label="More">
+                <option value="providers-desc">Most inference providers</option>
+                <option value="thinking-desc">Most thinking levels</option>
+              </optgroup>
+            </select>
+            <svg class="icon select-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+          </label>
+
+          <div class="view-toggle" id="view-toggle" role="group" aria-label="Result layout">
+            <button type="button" data-action="set-view" data-view="table" aria-label="Table view" title="Table view" aria-pressed="true">
+              <svg class="icon" aria-hidden="true"><use href="#i-table-2"></use></svg>
+            </button>
+            <button type="button" data-action="set-view" data-view="cards" aria-label="Card view" title="Card view" aria-pressed="false">
+              <svg class="icon" aria-hidden="true"><use href="#i-layout-grid"></use></svg>
+            </button>
+          </div>
+
+          <div class="popover-anchor" data-panel-host="copy">
+            <button class="btn btn-secondary" id="copy-trigger" type="button" data-action="toggle-popover" data-panel="copy" aria-expanded="false" aria-controls="copy-panel" aria-haspopup="true">
+              <svg class="icon" aria-hidden="true"><use href="#i-copy"></use></svg>
+              <span>Copy</span>
+              <svg class="icon icon-tiny" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+            </button>
+            <div class="popover-panel menu-panel" id="copy-panel" role="group" aria-label="Copy and export" hidden>
+              <p class="panel-label">Visible page <span class="panel-count" id="copy-page-count">0</span></p>
+              <button class="menu-item" type="button" data-action="copy-page-csv">
+                <svg class="icon" aria-hidden="true"><use href="#i-file-text"></use></svg>
+                <span><strong>Copy as CSV</strong><small>Spreadsheet-ready rows</small></span>
+              </button>
+              <button class="menu-item" type="button" data-action="copy-page-json">
+                <svg class="icon" aria-hidden="true"><use href="#i-braces"></use></svg>
+                <span><strong>Copy as JSON</strong><small>Full records on this page</small></span>
+              </button>
+              <div class="menu-rule" aria-hidden="true"></div>
+              <p class="panel-label">All matches <span class="panel-count" id="copy-all-count">0</span></p>
+              <button class="menu-item" type="button" data-action="copy-all-csv">
+                <svg class="icon" aria-hidden="true"><use href="#i-file-text"></use></svg>
+                <span><strong>Copy all as CSV</strong><small>Every filtered model</small></span>
+              </button>
+              <button class="menu-item" type="button" data-action="copy-all-json">
+                <svg class="icon" aria-hidden="true"><use href="#i-braces"></use></svg>
+                <span><strong>Copy all as JSON</strong><small>Every filtered record</small></span>
+              </button>
+              <button class="menu-item" type="button" data-action="copy-all-ids">
+                <svg class="icon" aria-hidden="true"><use href="#i-hash"></use></svg>
+                <span><strong>Copy model IDs</strong><small>One ID per line</small></span>
+              </button>
+              <div class="menu-rule" aria-hidden="true"></div>
+              <button class="menu-item" type="button" data-action="download-csv">
+                <svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg>
+                <span><strong>Download CSV</strong><small>All matching models</small></span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="toolbar-row toolbar-row-filters">
+          <div class="filter-strip" aria-label="Filter models">
+            <div class="filter-control" data-panel-host="providers">
+              <button class="filter-trigger" id="providers-trigger" type="button" data-action="toggle-popover" data-panel="providers" aria-expanded="false" aria-controls="providers-panel">
+                <svg class="icon" aria-hidden="true"><use href="#i-layers"></use></svg>
+                <span>Provider</span>
+                <span class="filter-badge" id="providers-badge" hidden>0</span>
+                <svg class="icon icon-tiny filter-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+              </button>
+              <div class="popover-panel filter-panel" id="providers-panel" hidden>
+                <div class="panel-head">
+                  <div><p class="panel-label">Filter by lab</p><p class="panel-title">Provider</p></div>
+                  <button class="text-button" type="button" data-action="clear-filter-group" data-key="providers">Clear</button>
+                </div>
+                <div class="panel-search">
+                  <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+                  <label class="visually-hidden" for="provider-search-input">Find a provider</label>
+                  <input id="provider-search-input" type="search" placeholder="Find a provider…" autocomplete="off">
+                </div>
+                <div class="option-list" id="provider-options" role="group" aria-label="Providers"></div>
+                <div class="panel-foot">
+                  <span class="panel-foot-note" id="provider-selected-count">0 selected</span>
+                  <button class="btn btn-primary btn-sm" type="button" data-action="close-popovers">Done</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="filter-control" data-panel-host="thinking">
+              <button class="filter-trigger" id="thinking-trigger" type="button" data-action="toggle-popover" data-panel="thinking" aria-expanded="false" aria-controls="thinking-panel">
+                <svg class="icon" aria-hidden="true"><use href="#i-sparkles"></use></svg>
+                <span>Thinking</span>
+                <span class="filter-badge" id="thinking-badge" hidden>0</span>
+                <svg class="icon icon-tiny filter-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+              </button>
+              <div class="popover-panel filter-panel" id="thinking-panel" hidden>
+                <div class="panel-head">
+                  <div><p class="panel-label">Reasoning modes</p><p class="panel-title">Thinking level</p></div>
+                  <button class="text-button" type="button" data-action="clear-filter-group" data-key="thinking">Clear</button>
+                </div>
+                <p class="panel-help">Effort and mode choices published by the gateway. Matches any selected level.</p>
+                <div class="option-list" id="thinking-options" role="group" aria-label="Thinking levels"></div>
+                <div class="panel-foot">
+                  <span class="panel-foot-note" id="thinking-selected-count">0 selected</span>
+                  <button class="btn btn-primary btn-sm" type="button" data-action="close-popovers">Done</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="filter-control" data-panel-host="capabilities">
+              <button class="filter-trigger" id="capabilities-trigger" type="button" data-action="toggle-popover" data-panel="capabilities" aria-expanded="false" aria-controls="capabilities-panel">
+                <svg class="icon" aria-hidden="true"><use href="#i-zap"></use></svg>
+                <span>Capabilities</span>
+                <span class="filter-badge" id="capabilities-badge" hidden>0</span>
+                <svg class="icon icon-tiny filter-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+              </button>
+              <div class="popover-panel filter-panel" id="capabilities-panel" hidden>
+                <div class="panel-head">
+                  <div><p class="panel-label">What it can do</p><p class="panel-title">Capabilities</p></div>
+                  <button class="text-button" type="button" data-action="clear-filter-group" data-key="capabilities">Clear</button>
+                </div>
+                <p class="panel-help">A model must have every capability you select.</p>
+                <div class="option-list" id="capability-options" role="group" aria-label="Capabilities"></div>
+                <div class="panel-foot">
+                  <span class="panel-foot-note" id="capability-selected-count">0 selected</span>
+                  <button class="btn btn-primary btn-sm" type="button" data-action="close-popovers">Done</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="filter-control" data-panel-host="budget">
+              <button class="filter-trigger" id="budget-trigger" type="button" data-action="toggle-popover" data-panel="budget" aria-expanded="false" aria-controls="budget-panel">
+                <svg class="icon" aria-hidden="true"><use href="#i-circle-dollar-sign"></use></svg>
+                <span>Price &amp; context</span>
+                <span class="filter-badge" id="budget-badge" hidden>0</span>
+                <svg class="icon icon-tiny filter-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+              </button>
+              <div class="popover-panel filter-panel filter-panel-form" id="budget-panel" hidden>
+                <div class="panel-head">
+                  <div><p class="panel-label">Set your bounds</p><p class="panel-title">Price &amp; context</p></div>
+                  <button class="text-button" type="button" data-action="clear-filter-group" data-key="budget">Clear</button>
+                </div>
+                <div class="form-grid">
+                  <div class="field-group field-group-full">
+                    <label for="filter-min-context">Minimum context</label>
+                    <div class="select-control select-control-compact">
+                      <select id="filter-min-context">
+                        <option value="0">Any context window</option>
+                        <option value="32000">At least 32K tokens</option>
+                        <option value="128000">At least 128K tokens</option>
+                        <option value="200000">At least 200K tokens</option>
+                        <option value="1000000">At least 1M tokens</option>
+                      </select>
+                      <svg class="icon select-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+                    </div>
+                  </div>
+                  <div class="field-group">
+                    <label for="filter-max-input">Max input <span class="field-unit">USD / 1M</span></label>
+                    <input id="filter-max-input" type="number" min="0" step="0.001" inputmode="decimal" placeholder="No limit" aria-invalid="false" aria-describedby="filter-max-input-error">
+                    <p class="field-error" id="filter-max-input-error" role="alert" hidden></p>
+                  </div>
+                  <div class="field-group">
+                    <label for="filter-max-output">Max output <span class="field-unit">USD / 1M</span></label>
+                    <input id="filter-max-output" type="number" min="0" step="0.001" inputmode="decimal" placeholder="No limit" aria-invalid="false" aria-describedby="filter-max-output-error">
+                    <p class="field-error" id="filter-max-output-error" role="alert" hidden></p>
+                  </div>
+                </div>
+                <p class="panel-help">Limits use published token prices. A limit hides models with variable pricing.</p>
+                <div class="panel-foot">
+                  <span class="panel-foot-note" id="budget-summary">Any context · any price</span>
+                  <button class="btn btn-primary btn-sm" type="button" data-action="close-popovers">Done</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="filter-meta-actions">
+            <button class="btn btn-quiet" id="save-view-button" type="button" data-action="open-save-view" disabled title="Add a search or filter to save a view">
+              <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
+              <span>Save view</span>
+            </button>
+            <button class="btn btn-quiet" id="views-button" type="button" data-action="open-views">
+              <svg class="icon" aria-hidden="true"><use href="#i-bookmark"></use></svg>
+              <span>Views</span>
+              <span class="count-badge" id="views-count">0</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="active-filters" id="active-filters" aria-label="Active filters" hidden></div>
+
+      <div class="results-panel" id="results-panel">
+        <div class="results-topline">
+          <p class="results-summary" id="results-summary" role="status" aria-live="polite">Loading models…</p>
+          <p class="results-range" id="results-range"></p>
+        </div>
+        <div class="results-content" id="results-content">
+          <div class="results-skeleton" aria-hidden="true">
+            <div class="skeleton-row skeleton-head">
+              <span class="skeleton-block skeleton-w-40"></span>
+              <span class="skeleton-block skeleton-w-20"></span>
+              <span class="skeleton-block skeleton-w-16"></span>
+              <span class="skeleton-block skeleton-w-12"></span>
+            </div>
+            <div class="skeleton-row">
+              <span class="skeleton-avatar"></span>
+              <span class="skeleton-stack"><span class="skeleton-block skeleton-w-70"></span><span class="skeleton-block skeleton-w-45"></span></span>
+              <span class="skeleton-block skeleton-w-30"></span>
+              <span class="skeleton-block skeleton-w-24"></span>
+            </div>
+            <div class="skeleton-row">
+              <span class="skeleton-avatar"></span>
+              <span class="skeleton-stack"><span class="skeleton-block skeleton-w-60"></span><span class="skeleton-block skeleton-w-50"></span></span>
+              <span class="skeleton-block skeleton-w-24"></span>
+              <span class="skeleton-block skeleton-w-20"></span>
+            </div>
+            <div class="skeleton-row">
+              <span class="skeleton-avatar"></span>
+              <span class="skeleton-stack"><span class="skeleton-block skeleton-w-55"></span><span class="skeleton-block skeleton-w-40"></span></span>
+              <span class="skeleton-block skeleton-w-28"></span>
+              <span class="skeleton-block skeleton-w-24"></span>
+            </div>
+            <div class="skeleton-row">
+              <span class="skeleton-avatar"></span>
+              <span class="skeleton-stack"><span class="skeleton-block skeleton-w-65"></span><span class="skeleton-block skeleton-w-35"></span></span>
+              <span class="skeleton-block skeleton-w-20"></span>
+              <span class="skeleton-block skeleton-w-16"></span>
+            </div>
+          </div>
+          <p class="visually-hidden">Loading models from the gateway…</p>
+        </div>
+        <nav class="pagination" id="pagination" aria-label="Model pagination" hidden></nav>
+      </div>
+    </section>
+
+    <noscript>
+      <div class="noscript-panel">
+        <strong>JavaScript is needed for the interactive catalog.</strong>
+        <span>Enable it to search, filter and compare models. The raw catalog is available at <a href="/api/models/">/api/models/</a>.</span>
+      </div>
+    </noscript>
+
+    <footer class="site-footer">
+      <div class="footer-brand">
+        <span class="mono-label">Kilo Atlas</span>
+        <span>Data from the <a href="{{ source_url }}" target="_blank" rel="noopener noreferrer">Kilo Gateway API<svg class="icon icon-tiny" aria-hidden="true"><use href="#i-external-link"></use></svg></a>.</span>
+      </div>
+      <p>Token prices in USD per 1M · image, search &amp; request prices per use · v{{ app_version }}</p>
+    </footer>
+  </main>
+
+  {% include "catalog/partials/dialogs.html" %}
+  {{ catalog|json_script:"catalog-data" }}
+  <script type="module" src="{% static 'catalog/js/app.js' %}?v={{ asset_version }}"></script>
+</body>
+</html>
