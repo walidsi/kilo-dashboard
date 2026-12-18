@@ -1,0 +1,9 @@
+.venv/
+.cache/
+.tmp/
+staticfiles/
+__pycache__/
+*.py[cod]
+*.sqlite3
+.DS_Store
+kilo_atlas/local_settings.py

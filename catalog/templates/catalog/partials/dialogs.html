@@ -1,0 +1,53 @@
+{% comment %}
+Native <dialog> elements for the model dossier, comparison view, and destructive
+confirmation. They are opened with showModal() and closedby="any" gives users
+backdrop and Esc dismissal without bespoke focus-trap code.
+{% endcomment %}
+
+<dialog id="model-dialog" class="drawer" closedby="any" aria-labelledby="model-dialog-title">
+  <div class="drawer__inner">
+    <header class="drawer__header">
+      <span class="eyebrow">Model dossier</span>
+      <button type="button" class="icon-btn" id="detail-close-btn" aria-label="Close model details" data-close-dialog>
+        <svg class="icon"><use href="#i-x"></use></svg>
+      </button>
+    </header>
+    <div class="drawer__body" id="detail-body"></div>
+    <footer class="drawer__footer" id="detail-footer"></footer>
+  </div>
+  <p id="drawer-status" class="visually-hidden" role="status" aria-live="polite"></p>
+</dialog>
+
+<dialog id="compare-dialog" class="modal compare-modal" closedby="any" aria-labelledby="compare-dialog-title">
+  <div class="modal__inner">
+    <header class="modal__head">
+      <div class="modal__heading">
+        <p class="eyebrow">Side by side</p>
+        <h2 id="compare-dialog-title">Compare models</h2>
+        <p class="modal__sub" id="compare-dialog-subtitle">Differences, front and center.</p>
+      </div>
+      <button type="button" class="icon-btn" id="compare-close-btn" aria-label="Close comparison" data-close-dialog>
+        <svg class="icon"><use href="#i-x"></use></svg>
+      </button>
+    </header>
+    <div class="modal__body" id="compare-body"></div>
+  </div>
+  <p id="compare-status" class="visually-hidden" role="status" aria-live="polite"></p>
+</dialog>
+
+<dialog id="confirm-dialog" class="modal confirm-modal" aria-labelledby="confirm-title" aria-describedby="confirm-desc">
+  <div class="confirm-modal__inner">
+    <div class="confirm-modal__icon" aria-hidden="true">
+      <svg class="icon"><use href="#i-alert-triangle"></use></svg>
+    </div>
+    <h2 id="confirm-title">Clear saved library?</h2>
+    <p id="confirm-desc"></p>
+    <div class="confirm-modal__actions">
+      <button type="button" class="btn btn-outline" id="confirm-cancel-btn" autofocus>Cancel</button>
+      <button type="button" class="btn btn-danger" id="confirm-ok-btn">Clear library</button>
+    </div>
+  </div>
+</dialog>
+
+<div id="toast-region" class="toast-region" role="region" aria-label="Notifications" aria-live="polite"></div>
+<div id="live-region" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></div>
