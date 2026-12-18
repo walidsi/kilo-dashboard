@@ -1,0 +1,5 @@
+.catalog-sample.json
+.venv/
+__pycache__/
+.browser-check/
+staticfiles/
