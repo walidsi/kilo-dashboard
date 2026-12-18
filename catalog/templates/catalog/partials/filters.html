@@ -1,0 +1,69 @@
+{% comment %}
+Off-canvas filter panel on small screens; sticky sidebar on desktop. Dynamic
+controls are rendered once by app.js so their checked state has a single owner:
+the client state object.
+{% endcomment %}
+<aside id="filter-panel" class="filter-panel" aria-label="Filter models">
+  <div class="filter-panel__head">
+    <div class="filter-title-wrap">
+      <span class="filter-title-icon" aria-hidden="true">
+        <svg class="icon"><use href="#i-sliders"></use></svg>
+      </span>
+      <h2 class="filter-title">Refine</h2>
+      <span class="count-pill" id="active-filter-count" hidden>0</span>
+    </div>
+    <div class="filter-head-actions">
+      <button type="button" class="text-btn" id="filter-reset-btn" disabled>Reset</button>
+      <button type="button" class="icon-btn filter-close-btn" id="filter-close-btn" aria-label="Close filters">
+        <svg class="icon"><use href="#i-x"></use></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="filter-panel__scroll">
+    <section class="filter-section" aria-labelledby="filter-library-heading">
+      <h3 class="filter-heading" id="filter-library-heading">Your library</h3>
+      <div id="library-controls" class="filter-controls"></div>
+    </section>
+
+    <section class="filter-section" aria-labelledby="filter-provider-heading">
+      <h3 class="filter-heading" id="filter-provider-heading">Provider</h3>
+      <div id="filter-provider" class="filter-controls"></div>
+    </section>
+
+    <section class="filter-section" aria-labelledby="filter-pricing-heading">
+      <h3 class="filter-heading" id="filter-pricing-heading">Pricing</h3>
+      <div id="filter-pricing" class="filter-controls"></div>
+    </section>
+
+    <section class="filter-section" aria-labelledby="filter-capabilities-heading">
+      <h3 class="filter-heading" id="filter-capabilities-heading">Capabilities</h3>
+      <div id="filter-capabilities" class="filter-controls"></div>
+    </section>
+
+    <section class="filter-section" id="filter-thinking-section" aria-labelledby="filter-thinking-heading">
+      <div class="filter-heading-row">
+        <h3 class="filter-heading" id="filter-thinking-heading">Thinking levels</h3>
+        <span class="filter-heading-note">effort</span>
+      </div>
+      <div id="filter-thinking" class="filter-controls"></div>
+      <p class="filter-footnote">Match models that support every selected level.</p>
+    </section>
+
+    <section class="filter-section" id="filter-inputs-section" aria-labelledby="filter-inputs-heading">
+      <h3 class="filter-heading" id="filter-inputs-heading">Input modality</h3>
+      <div id="filter-inputs" class="filter-controls"></div>
+      <p class="filter-footnote">Selected inputs must all be supported.</p>
+    </section>
+
+    <section class="filter-section" aria-labelledby="filter-context-heading">
+      <h3 class="filter-heading" id="filter-context-heading">Context window</h3>
+      <div id="filter-context" class="filter-controls"></div>
+    </section>
+  </div>
+
+  <div class="filter-panel__foot">
+    <button type="button" class="btn btn-accent btn-block" id="filter-apply-btn">Show models</button>
+  </div>
+</aside>
+<div id="filter-scrim" class="filter-scrim" hidden></div>

@@ -1,0 +1,322 @@
+{% load static %}
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Explore every model on the Kilo AI Gateway — pricing, context windows, thinking levels, capabilities, and side-by-side comparisons.">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <meta name="theme-color" content="#f2f1ec">
+  <title>Kilo Atlas — AI model catalog for the Kilo Gateway</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'catalog/favicon.svg' %}?v={{ asset_version }}">
+  <script>
+    (function () {
+      try {
+        var saved = JSON.parse(localStorage.getItem("kilo-atlas:v1") || "null");
+        var theme = saved && (saved.theme === "light" || saved.theme === "dark")
+          ? saved.theme
+          : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.dataset.theme = theme;
+      } catch (error) {
+        document.documentElement.dataset.theme = "light";
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="{% static 'catalog/css/app.css' %}?v={{ asset_version }}">
+</head>
+<body>
+  <a class="skip-link" href="#catalog-heading">Skip to models</a>
+  {% include "catalog/partials/icons.html" %}
+
+  <noscript>
+    <div class="noscript-banner">
+      Kilo Atlas needs JavaScript for search, filtering, and comparisons. The raw catalog is still available at
+      <a href="{{ api_url }}">{{ api_url }}</a>.
+    </div>
+  </noscript>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="Kilo Atlas home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
+            <path d="M6.5 4.5v15" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M18 4.5 8.8 12l9.2 7.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="19.1" cy="5.2" r="2.1" fill="currentColor"/>
+          </svg>
+        </span>
+        <span class="brand-word">Kilo <em>Atlas</em></span>
+      </a>
+
+      <div class="status-pill" id="gateway-status" data-state="loading" role="status" title="Checking the Kilo gateway">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span class="status-text" id="gateway-status-text">Connecting</span>
+      </div>
+
+      <div class="header-actions">
+        <a class="btn btn-ghost header-link" href="{{ api_url }}" target="_blank" rel="noopener" aria-label="Open the raw models API in a new tab" title="Raw models API">
+          <svg class="icon" aria-hidden="true"><use href="#i-braces"></use></svg>
+          <span class="header-link-label">API</span>
+        </a>
+        <button type="button" class="icon-btn icon-btn--bordered" id="theme-toggle" aria-label="Switch to dark theme" title="Switch theme">
+          <svg class="icon theme-icon theme-icon--sun" aria-hidden="true"><use href="#i-sun"></use></svg>
+          <svg class="icon theme-icon theme-icon--moon" aria-hidden="true"><use href="#i-moon"></use></svg>
+        </button>
+        <button type="button" class="btn btn-dark refresh-btn" id="refresh-btn" aria-label="Refresh catalog from the gateway" title="Refresh from gateway">
+          <svg class="icon refresh-icon" aria-hidden="true"><use href="#i-refresh"></use></svg>
+          <span class="refresh-label">Refresh</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="container hero-inner">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span>Kilo AI Gateway · Model catalog</p>
+          <h1 id="page-title">Every model.<br><span class="hl">On the record.</span></h1>
+          <p class="hero-lede">Pricing, context windows, thinking levels, and capabilities for every model behind the Kilo gateway — in one calm, comparable view.</p>
+        </div>
+
+        <div class="hero-ledger" aria-label="Catalog overview">
+          <dl class="hero-stats">
+            <div class="hero-stat">
+              <dt>Models</dt>
+              <dd id="stat-models">—</dd>
+              <span class="hero-stat-note">in the catalog</span>
+            </div>
+            <div class="hero-stat">
+              <dt>Providers</dt>
+              <dd id="stat-providers">—</dd>
+              <span class="hero-stat-note">model families</span>
+            </div>
+            <div class="hero-stat hero-stat--accent">
+              <dt>Free models</dt>
+              <dd id="stat-free">—</dd>
+              <span class="hero-stat-note">$0 to run</span>
+            </div>
+            <div class="hero-stat">
+              <dt>Reasoning</dt>
+              <dd id="stat-reasoning">—</dd>
+              <span class="hero-stat-note">with thinking controls</span>
+            </div>
+          </dl>
+          <p class="ledger-foot">
+            <span class="ledger-dot" aria-hidden="true"></span>
+            <span id="sync-caption">Loading the catalog…</span>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <div class="container workspace" id="workspace">
+      {% include "catalog/partials/filters.html" %}
+
+      <section class="catalog" aria-labelledby="catalog-heading">
+        <h2 id="catalog-heading" class="visually-hidden">Models</h2>
+
+        <div class="catalog-toolbar" role="search" aria-label="Search and sort models">
+          <div class="search-field">
+            <span class="search-icon" aria-hidden="true">
+              <svg class="icon"><use href="#i-search"></use></svg>
+            </span>
+            <input
+              id="search-input"
+              class="search-input"
+              type="search"
+              name="q"
+              placeholder="Search models, IDs, providers…"
+              aria-label="Search models by name, ID, provider, or description"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              maxlength="160"
+            >
+            <button type="button" class="search-clear" id="search-clear-btn" aria-label="Clear search" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+            </button>
+            <kbd class="search-kbd" aria-hidden="true">/</kbd>
+          </div>
+
+          <div class="toolbar-actions">
+            <button type="button" class="btn btn-outline filter-trigger" id="mobile-filter-btn" aria-controls="filter-panel" aria-expanded="false">
+              <svg class="icon" aria-hidden="true"><use href="#i-sliders"></use></svg>
+              <span>Filters</span>
+              <span class="count-pill count-pill--inline" id="mobile-filter-count" hidden>0</span>
+            </button>
+
+            <label class="select-wrap toolbar-sort" for="sort-select">
+              <span class="visually-hidden">Sort models</span>
+              <select id="sort-select" class="select">
+                <option value="recommended">Recommended</option>
+                <option value="newest">Newest first</option>
+                <option value="name-asc">Name A–Z</option>
+                <option value="name-desc">Name Z–A</option>
+                <option value="price-asc">Input price: low to high</option>
+                <option value="price-desc">Input price: high to low</option>
+                <option value="context-desc">Largest context</option>
+                <option value="providers-desc">Most providers</option>
+              </select>
+              <svg class="icon select-chevron" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+            </label>
+
+            <div class="view-switch" role="group" aria-label="Layout">
+              <button type="button" class="view-btn" id="view-grid-btn" aria-label="Grid view" aria-pressed="true" title="Grid view">
+                <svg class="icon" aria-hidden="true"><use href="#i-layout-grid"></use></svg>
+              </button>
+              <button type="button" class="view-btn" id="view-list-btn" aria-label="Table view" aria-pressed="false" title="Table view">
+                <svg class="icon" aria-hidden="true"><use href="#i-list"></use></svg>
+              </button>
+            </div>
+
+            <div class="menu-wrap">
+              <button type="button" class="btn btn-outline export-btn" id="export-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="export-menu" title="Copy or download results">
+                <svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg>
+                <span class="export-label">Export</span>
+                <svg class="icon export-caret" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+              </button>
+              <div class="menu" id="export-menu" role="menu" aria-labelledby="export-btn" hidden>
+                <p class="menu-label" role="presentation">Copy or download matching models</p>
+                <button type="button" class="menu-item" role="menuitem" data-export-action="copy-json">
+                  <svg class="icon" aria-hidden="true"><use href="#i-braces"></use></svg>
+                  <span><strong>Copy JSON</strong><small data-export-hint="copy-json">All matching models</small></span>
+                </button>
+                <button type="button" class="menu-item" role="menuitem" data-export-action="copy-ids">
+                  <svg class="icon" aria-hidden="true"><use href="#i-copy"></use></svg>
+                  <span><strong>Copy model IDs</strong><small data-export-hint="copy-ids">Visible models · one per line</small></span>
+                </button>
+                <div class="menu-divider" role="separator"></div>
+                <button type="button" class="menu-item" role="menuitem" data-export-action="download-json">
+                  <svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg>
+                  <span><strong>Download JSON</strong><small data-export-hint="download-json">kilo-models.json</small></span>
+                </button>
+                <button type="button" class="menu-item" role="menuitem" data-export-action="download-csv">
+                  <svg class="icon" aria-hidden="true"><use href="#i-table"></use></svg>
+                  <span><strong>Download CSV</strong><small data-export-hint="download-csv">kilo-models.csv</small></span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="banner banner--warning" id="stale-banner" role="status" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-alert-triangle"></use></svg>
+          <p id="stale-message"></p>
+          <button type="button" class="text-btn banner-action" id="stale-retry-btn">Try again</button>
+        </div>
+
+        <div class="results-head">
+          <p class="results-summary" id="results-summary" role="status" aria-live="polite">Loading models…</p>
+          <div class="active-filters" id="active-filters" aria-label="Active filters"></div>
+        </div>
+
+        <div class="state-panel state-panel--error" id="error-state" hidden>
+          <div class="state-icon state-icon--error" aria-hidden="true">
+            <svg class="icon"><use href="#i-wifi-off"></use></svg>
+          </div>
+          <h2 class="state-title" id="error-title">The catalog is out of reach</h2>
+          <p class="state-text" id="error-message">Kilo Atlas could not load models from the gateway. Check your connection and try again.</p>
+          <div class="state-actions">
+            <button type="button" class="btn btn-dark" id="error-retry-btn">
+              <svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg>
+              Retry
+            </button>
+            <a class="btn btn-outline" href="{{ api_url }}" target="_blank" rel="noopener">
+              <svg class="icon" aria-hidden="true"><use href="#i-braces"></use></svg>
+              Inspect API
+            </a>
+          </div>
+        </div>
+
+        <div class="state-panel state-panel--empty" id="empty-state" hidden>
+          <div class="state-icon" aria-hidden="true">
+            <svg class="icon"><use href="#i-inbox"></use></svg>
+          </div>
+          <h2 class="state-title" id="empty-title">No models match</h2>
+          <p class="state-text" id="empty-message">Try removing a filter or searching for something broader.</p>
+          <div class="state-actions">
+            <button type="button" class="btn btn-dark" id="empty-primary-btn">Clear filters</button>
+            <button type="button" class="btn btn-outline" id="empty-secondary-btn" hidden>Clear search</button>
+          </div>
+        </div>
+
+        <div id="skeleton-grid" class="model-grid skeleton-grid" hidden aria-hidden="true"></div>
+
+        <div id="results-region" class="results-region" tabindex="-1" aria-busy="false">
+          <div id="results-grid" class="model-grid" aria-label="Model results"></div>
+
+          <div class="table-wrap" id="results-table-wrap" hidden>
+            <table class="models-table" id="results-table">
+              <caption class="visually-hidden" id="table-caption">Models matching the current filters</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Model</th>
+                  <th scope="col">Provider</th>
+                  <th scope="col" class="num">Context</th>
+                  <th scope="col">Thinking</th>
+                  <th scope="col" class="num">Input / 1M</th>
+                  <th scope="col" class="num">Output / 1M</th>
+                  <th scope="col">Highlights</th>
+                  <th scope="col" class="actions-col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody id="results-tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="load-more" id="load-more-wrap" hidden>
+            <button type="button" class="btn btn-outline" id="load-more-btn">Show more models</button>
+            <span class="load-more-hint" id="load-more-hint"></span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="footer-mark" aria-hidden="true">K</span>
+        <div>
+          <p class="footer-title">Kilo Atlas</p>
+          <p class="footer-note">A clear read on the models behind the Kilo gateway.</p>
+        </div>
+      </div>
+      <div class="footer-meta">
+        <p>Prices are listed in USD. Token prices are per 1M tokens unless noted otherwise.</p>
+        <p>
+          Source:
+          <a href="{{ gateway_url }}" target="_blank" rel="noopener">ai-gateway.kilo.ai/api/v1/models</a>
+          <svg class="icon icon--tiny" aria-hidden="true"><use href="#i-external-link"></use></svg>
+        </p>
+      </div>
+    </div>
+  </footer>
+
+  <div class="compare-tray" id="compare-tray" role="region" aria-label="Model comparison tray" hidden>
+    <div class="compare-tray__inner">
+      <div class="tray-lead">
+        <span class="tray-icon" aria-hidden="true">
+          <svg class="icon"><use href="#i-columns"></use></svg>
+        </span>
+        <span class="tray-title">Compare <span class="tray-count" id="compare-count">0</span><span class="tray-max">/4</span></span>
+      </div>
+      <div class="compare-thumbs" id="compare-thumbs"></div>
+      <div class="tray-actions">
+        <button type="button" class="btn btn-ghost-inverse btn-sm" id="compare-clear-btn">Clear</button>
+        <button type="button" class="btn btn-accent btn-sm" id="compare-open-btn" disabled>
+          Compare
+          <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  {% include "catalog/partials/dialogs.html" %}
+
+  {{ initial_payload|json_script:"initial-catalog" }}
+  <script src="{% static 'catalog/js/app.js' %}?v={{ asset_version }}"></script>
+</body>
+</html>
