@@ -1,0 +1,12 @@
+[project]
+name = "kilo-dashboard"
+version = "0.1.0"
+description = "Django dashboard for models from the Kilo AI gateway"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "Django>=5.0,<6.0",
+]
+
+[tool.uv]
+package = false

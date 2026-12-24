@@ -9,11 +9,17 @@ levels surfaced from the gateway payload (plus the untouched raw JSON).
 
 ## Run
 
+Uses [uv](https://docs.astral.sh/uv/) for Python environment management
+(never the system Python). Dependencies live in `pyproject.toml` / `uv.lock`.
+
 ```bash
-pip install -r requirements.txt
-python manage.py runserver
+uv sync
+uv run python manage.py runserver
 # open http://127.0.0.1:8000/
 ```
+
+> On filesystems that don't permit symlinks (some worktrees/mounts), point
+> the environment elsewhere: `UV_PROJECT_ENVIRONMENT=~/.venvs/kilo-dashboard uv sync`.
 
 No database or migrations are required — the catalogue is fetched live
 server-side and cached in memory for 5 minutes (Refresh bypasses the cache).
@@ -73,5 +79,5 @@ and filter state mirrored into the URL for shareable views.
 ## Tests
 
 ```bash
-python manage.py test
+uv run python manage.py test
 ```
