@@ -18,8 +18,14 @@ uv run python manage.py runserver
 # open http://127.0.0.1:8000/
 ```
 
-> On filesystems that don't permit symlinks (some worktrees/mounts), point
-> the environment elsewhere: `UV_PROJECT_ENVIRONMENT=~/.venvs/kilo-dashboard uv sync`.
+> On filesystems that don't permit symlinks (some worktrees/mounts — e.g. a
+> VirtioFS share of a host folder, where `ln -s` returns "Operation not
+> permitted"), point the environment elsewhere:
+> `UV_PROJECT_ENVIRONMENT=~/.venvs/kilo-dashboard uv sync`.
+>
+> Note: `UV_PROJECT_ENVIRONMENT` is **not** set/exported globally — pass it
+> inline on each command (`UV_PROJECT_ENVIRONMENT=~/.venvs/kilo-dashboard uv run python manage.py runserver`).
+> The venv itself persists at that path between sessions.
 
 No database or migrations are required — the catalogue is fetched live
 server-side and cached in memory for 5 minutes (Refresh bypasses the cache).
