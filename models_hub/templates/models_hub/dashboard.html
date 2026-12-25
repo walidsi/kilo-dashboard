@@ -1,0 +1,604 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kilo Gateway Models — Explorer &amp; Cost Workbench</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232563eb'/%3E%3Cpath d='M16 7.5 6.5 12.2 16 17l9.5-4.8L16 7.5Zm-9.5 9.2L16 21.5l9.5-4.8M6.5 21.2L16 26l9.5-4.8' fill='none' stroke='%23ffffff' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <meta name="description" content="Explore, filter, compare, and copy metadata for models served by the Kilo AI Gateway including pricing, thinking levels, context windows, and benchmarks." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('kilo_theme');
+        if (saved === 'dark' || saved === 'light') {
+          document.documentElement.setAttribute('data-theme', saved);
+        } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      } catch (_) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="{% static 'models_hub/css/dashboard.css' %}" />
+</head>
+<body
+  data-api-models="{% url 'models_hub:api_models' %}"
+  data-api-refresh="{% url 'models_hub:api_models_refresh' %}"
+  data-api-export="{% url 'models_hub:api_models_export' %}"
+  data-api-preferences="{% url 'models_hub:api_preferences' %}"
+  data-api-collections="{% url 'models_hub:api_collections' %}"
+  data-api-presets="{% url 'models_hub:api_presets' %}"
+  data-gateway-models-url="{{ kilo_gateway_models_url }}"
+  data-gateway-base-url="{{ kilo_gateway_base_url }}"
+>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar" id="topbar">
+      <div class="topbar-left">
+        <button type="button" class="icon-btn mobile-only" id="btn-mobile-filters" aria-label="Toggle filters">
+          <span data-icon="sliders-horizontal"></span>
+        </button>
+        <a href="{% url 'models_hub:dashboard' %}" class="brand" id="brand-link">
+          <span class="brand-mark" aria-hidden="true" data-icon="layers"></span>
+          <span class="brand-text">
+            <span class="brand-title">Kilo Gateway</span>
+            <span class="brand-subtitle">Models Explorer</span>
+          </span>
+        </a>
+        <div class="sync-pill" id="sync-status-pill" title="Catalog synchronization status">
+          <span class="status-dot" id="sync-dot"></span>
+          <span id="sync-label">Connecting…</span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-open-compare" disabled title="Select 2 to 4 models to compare side by side">
+          <span data-icon="columns-2"></span>
+          <span class="hide-xs">Compare</span>
+          <span class="count-badge" id="compare-count-badge" hidden>0</span>
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-export-csv" title="Export filtered models to CSV">
+          <span data-icon="download"></span>
+          <span class="hide-xs">Export CSV</span>
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-refresh-catalog" title="Force refresh from ai-gateway.kilo.ai">
+          <span data-icon="refresh-cw" id="refresh-icon-wrap"></span>
+          <span class="hide-xs">Sync</span>
+        </button>
+        <button type="button" class="icon-btn" id="btn-theme-toggle" aria-label="Toggle color theme" title="Toggle light/dark theme">
+          <span data-icon="moon" id="theme-icon-wrap"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Status / Upstream Error Banner -->
+    <div class="status-banner" id="status-banner" role="alert" hidden>
+      <div class="status-banner-content">
+        <span data-icon="alert-triangle"></span>
+        <span id="status-banner-text"></span>
+      </div>
+      <div class="status-banner-actions">
+        <button type="button" class="btn btn-secondary btn-xs" id="btn-banner-retry">Retry</button>
+        <button type="button" class="icon-btn icon-btn-sm" id="btn-banner-dismiss" aria-label="Dismiss notice">
+          <span data-icon="x"></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Layout -->
+    <div class="workspace">
+      <!-- Filter Sidebar Backdrop (Mobile) -->
+      <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+      <!-- Left Faceted Filter Sidebar -->
+      <aside class="sidebar" id="filter-sidebar" aria-label="Filters and workspace views">
+        <div class="sidebar-header mobile-only">
+          <span class="sidebar-title">Filters &amp; Collections</span>
+          <button type="button" class="icon-btn icon-btn-sm" id="btn-close-sidebar" aria-label="Close filters">
+            <span data-icon="x"></span>
+          </button>
+        </div>
+
+        <div class="sidebar-scroll">
+          <!-- Workspace Views -->
+          <section class="sidebar-section">
+            <h2 class="section-heading">Views</h2>
+            <nav class="view-nav" id="quick-views-nav">
+              <button type="button" class="nav-item active" data-view-filter="all" id="nav-all">
+                <span class="nav-item-left"><span data-icon="layout-list"></span><span>All models</span></span>
+                <span class="nav-count" id="count-all">—</span>
+              </button>
+              <button type="button" class="nav-item" data-view-filter="bookmarked" id="nav-bookmarked">
+                <span class="nav-item-left"><span data-icon="star"></span><span>Bookmarked</span></span>
+                <span class="nav-count" id="count-bookmarked">0</span>
+              </button>
+              <button type="button" class="nav-item" data-view-filter="benchmarked" id="nav-benchmarked">
+                <span class="nav-item-left"><span data-icon="gauge"></span><span>TerminalBench</span></span>
+                <span class="nav-count" id="count-benchmarked">0</span>
+              </button>
+              <button type="button" class="nav-item" data-view-filter="retiring" id="nav-retiring">
+                <span class="nav-item-left"><span data-icon="clock"></span><span>Retiring soon</span></span>
+                <span class="nav-count" id="count-retiring">0</span>
+              </button>
+            </nav>
+          </section>
+
+          <!-- Custom Collections (CRUD) -->
+          <section class="sidebar-section">
+            <div class="section-heading-row">
+              <h2 class="section-heading">Collections</h2>
+              <button type="button" class="text-btn" id="btn-new-collection" title="Create a new collection">
+                <span data-icon="plus"></span><span>New</span>
+              </button>
+            </div>
+            <div class="collections-list" id="collections-list"></div>
+          </section>
+
+          <!-- Saved Filter Presets (CRUD) -->
+          <section class="sidebar-section">
+            <div class="section-heading-row">
+              <h2 class="section-heading">Saved Presets</h2>
+              <button type="button" class="text-btn" id="btn-save-preset" title="Save current search and filters">
+                <span data-icon="bookmark-plus"></span><span>Save</span>
+              </button>
+            </div>
+            <div class="presets-list" id="presets-list"></div>
+          </section>
+
+          <hr class="sidebar-divider" />
+
+          <!-- Facet: Thinking / Reasoning Level -->
+          <section class="sidebar-section">
+            <div class="section-heading-row">
+              <h2 class="section-heading">Thinking Level</h2>
+              <button type="button" class="text-btn-muted" data-clear-facet="thinking" id="clear-thinking" hidden>Clear</button>
+            </div>
+            <div class="chip-group" id="facet-thinking"></div>
+          </section>
+
+          <!-- Facet: Price Tier -->
+          <section class="sidebar-section">
+            <h2 class="section-heading">Pricing Tier (Prompt / 1M)</h2>
+            <div class="segmented-list" id="facet-price-tier">
+              <button type="button" class="facet-option active" data-price-tier="all"><span>All prices</span></button>
+              <button type="button" class="facet-option" data-price-tier="free"><span>Free only</span><span class="nav-count" id="count-price-free">—</span></button>
+              <button type="button" class="facet-option" data-price-tier="budget"><span>Budget (&lt; $0.50)</span></button>
+              <button type="button" class="facet-option" data-price-tier="mid"><span>Standard ($0.50 – $3)</span></button>
+              <button type="button" class="facet-option" data-price-tier="premium"><span>Premium (&gt; $3)</span></button>
+              <button type="button" class="facet-option" data-price-tier="dynamic"><span>Dynamic / Auto-routed</span></button>
+            </div>
+          </section>
+
+          <!-- Facet: Context Window -->
+          <section class="sidebar-section">
+            <label for="filter-min-context" class="section-heading">Min Context Window</label>
+            <select id="filter-min-context" class="select-input">
+              <option value="0">Any context length</option>
+              <option value="32000">32K+ tokens</option>
+              <option value="64000">64K+ tokens</option>
+              <option value="128000">128K+ tokens</option>
+              <option value="200000">200K+ tokens</option>
+              <option value="500000">500K+ tokens</option>
+              <option value="1000000">1M+ tokens</option>
+            </select>
+          </section>
+
+          <!-- Facet: Input Modalities -->
+          <section class="sidebar-section">
+            <div class="section-heading-row">
+              <h2 class="section-heading">Input Modalities</h2>
+              <button type="button" class="text-btn-muted" data-clear-facet="input_modalities" id="clear-input-mod" hidden>Clear</button>
+            </div>
+            <div class="chip-group" id="facet-input-modalities"></div>
+          </section>
+
+          <!-- Facet: Output Modalities -->
+          <section class="sidebar-section">
+            <div class="section-heading-row">
+              <h2 class="section-heading">Output Modalities</h2>
+              <button type="button" class="text-btn-muted" data-clear-facet="output_modalities" id="clear-output-mod" hidden>Clear</button>
+            </div>
+            <div class="chip-group" id="facet-output-modalities"></div>
+          </section>
+
+          <!-- Facet: Capabilities -->
+          <section class="sidebar-section">
+            <div class="section-heading-row">
+              <h2 class="section-heading">Capabilities</h2>
+              <button type="button" class="text-btn-muted" data-clear-facet="capabilities" id="clear-capabilities" hidden>Clear</button>
+            </div>
+            <div class="chip-group" id="facet-capabilities"></div>
+          </section>
+
+          <!-- Facet: Providers -->
+          <section class="sidebar-section">
+            <div class="section-heading-row">
+              <h2 class="section-heading">Providers</h2>
+              <button type="button" class="text-btn-muted" data-clear-facet="providers" id="clear-providers" hidden>Clear</button>
+            </div>
+            <input type="text" id="provider-filter-search" class="text-input text-input-sm" placeholder="Filter providers…" aria-label="Filter providers" />
+            <div class="provider-checklist" id="facet-providers"></div>
+          </section>
+
+          <!-- Facet: Privacy & Display Options -->
+          <section class="sidebar-section">
+            <h2 class="section-heading">Privacy &amp; Catalog</h2>
+            <label class="toggle-row">
+              <input type="checkbox" id="toggle-no-training" />
+              <span>Zero prompt training only</span>
+            </label>
+            <label class="toggle-row">
+              <input type="checkbox" id="toggle-hide-aliases" />
+              <span>Hide alias models (~)</span>
+            </label>
+            <label class="toggle-row">
+              <input type="checkbox" id="toggle-only-routers" />
+              <span>Auto-routers only</span>
+            </label>
+            <label class="toggle-row">
+              <input type="checkbox" id="toggle-only-thinking" />
+              <span>Thinking-capable only</span>
+            </label>
+          </section>
+        </div>
+      </aside>
+
+      <!-- Primary Catalog Content -->
+      <main class="main-pane" id="main-pane">
+        <!-- Page Heading & KPI Strip -->
+        <section class="catalog-header">
+          <div class="catalog-heading-row">
+            <div>
+              <h1 class="page-title">Model Catalog</h1>
+              <p class="page-subtitle">
+                Live pricing, thinking levels, context windows, and capabilities from
+                <a href="{{ kilo_gateway_models_url }}" target="_blank" rel="noopener noreferrer" class="mono-link">ai-gateway.kilo.ai/api/v1/models</a>
+              </p>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-copy-all-filtered" title="Copy filtered model IDs">
+              <span data-icon="copy"></span>
+              <span>Copy IDs</span>
+            </button>
+          </div>
+
+          <div class="kpi-grid" id="kpi-grid">
+            <button type="button" class="kpi-card" data-kpi-action="all" id="kpi-total">
+              <span class="kpi-label">Total Models</span>
+              <span class="kpi-value" id="kpi-total-val">—</span>
+              <span class="kpi-meta" id="kpi-total-meta">Across providers</span>
+            </button>
+            <button type="button" class="kpi-card" data-kpi-action="thinking" id="kpi-reasoning">
+              <span class="kpi-label">Thinking / Reasoning</span>
+              <span class="kpi-value" id="kpi-reasoning-val">—</span>
+              <span class="kpi-meta" id="kpi-reasoning-meta">Effort &amp; toggle support</span>
+            </button>
+            <button type="button" class="kpi-card" data-kpi-action="free" id="kpi-free">
+              <span class="kpi-label">Free Tier</span>
+              <span class="kpi-value" id="kpi-free-val">—</span>
+              <span class="kpi-meta" id="kpi-free-meta">$0.00 / 1M tokens</span>
+            </button>
+            <button type="button" class="kpi-card" data-kpi-action="no_train" id="kpi-privacy">
+              <span class="kpi-label">No Prompt Training</span>
+              <span class="kpi-value" id="kpi-privacy-val">—</span>
+              <span class="kpi-meta" id="kpi-privacy-meta">Max context: —</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Search & View Controls Toolbar -->
+        <section class="toolbar" aria-label="Search, sort, and view controls">
+          <div class="search-wrap">
+            <span class="search-icon" data-icon="search"></span>
+            <input
+              type="search"
+              id="global-search"
+              class="search-input"
+              placeholder="Search name, ID, provider, tokenizer, notes, or tags…"
+              autocomplete="off"
+              aria-label="Search models"
+            />
+            <button type="button" class="search-clear" id="btn-clear-search" aria-label="Clear search" hidden>
+              <span data-icon="x"></span>
+            </button>
+            <kbd class="kbd-hint" id="search-kbd-hint">/</kbd>
+          </div>
+
+          <div class="toolbar-controls">
+            <div class="sort-wrap">
+              <label for="sort-select" class="sr-only">Sort models</label>
+              <select id="sort-select" class="select-input select-sm">
+                <option value="recommended">Sort: Recommended</option>
+                <option value="name_asc">Name (A → Z)</option>
+                <option value="provider_asc">Provider (A → Z)</option>
+                <option value="prompt_asc">Prompt price (Low → High)</option>
+                <option value="prompt_desc">Prompt price (High → Low)</option>
+                <option value="completion_asc">Output price (Low → High)</option>
+                <option value="completion_desc">Output price (High → Low)</option>
+                <option value="context_desc">Context window (Largest)</option>
+                <option value="max_output_desc">Max output (Largest)</option>
+                <option value="created_desc">Newest first</option>
+                <option value="bench_desc">TerminalBench (Highest)</option>
+              </select>
+            </div>
+
+            <div class="segmented-control" role="group" aria-label="View mode">
+              <button type="button" class="seg-btn active" id="btn-view-table" data-view="table" aria-label="Table view" title="Table view">
+                <span data-icon="table"></span>
+              </button>
+              <button type="button" class="seg-btn" id="btn-view-grid" data-view="grid" aria-label="Card grid view" title="Card grid view">
+                <span data-icon="layout-grid"></span>
+              </button>
+            </div>
+
+            <button type="button" class="icon-btn" id="btn-density-toggle" title="Toggle compact/comfortable density" aria-label="Toggle density">
+              <span data-icon="align-justify"></span>
+            </button>
+
+            <div class="popover-anchor" id="columns-anchor">
+              <button type="button" class="icon-btn" id="btn-columns-menu" title="Customize table columns" aria-label="Customize columns" aria-expanded="false">
+                <span data-icon="columns-3"></span>
+              </button>
+              <div class="popover-panel" id="columns-popover" hidden>
+                <div class="popover-title">Visible columns</div>
+                <div id="columns-checklist" class="popover-checklist"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Active Filter Chips & Summary Bar -->
+        <div class="active-bar" id="active-bar">
+          <div class="results-summary">
+            <span id="results-count">Loading models…</span>
+            <button type="button" class="text-btn-muted" id="btn-select-filtered" hidden>Select filtered</button>
+          </div>
+          <div class="active-chips" id="active-chips"></div>
+          <button type="button" class="text-btn" id="btn-reset-filters" hidden>Reset all filters</button>
+        </div>
+
+        <!-- Loading Skeleton State -->
+        <section id="loading-skeleton" class="skeleton-container" aria-busy="true" aria-label="Loading models">
+          <div class="skeleton-table">
+            <div class="skeleton-row skeleton-header"></div>
+            <div class="skeleton-row"></div>
+            <div class="skeleton-row"></div>
+            <div class="skeleton-row"></div>
+            <div class="skeleton-row"></div>
+            <div class="skeleton-row"></div>
+            <div class="skeleton-row"></div>
+            <div class="skeleton-row"></div>
+            <div class="skeleton-row"></div>
+          </div>
+        </section>
+
+        <!-- Models Table Container -->
+        <section id="table-container" class="table-card" hidden>
+          <div class="table-scroll">
+            <table class="data-table" id="models-table">
+              <thead>
+                <tr id="models-table-head"></tr>
+              </thead>
+              <tbody id="models-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Models Card Grid Container -->
+        <section id="grid-container" class="models-grid" hidden></section>
+
+        <!-- Empty State -->
+        <section id="empty-state" class="empty-state" hidden>
+          <div class="empty-icon" data-icon="search-x"></div>
+          <h2 class="empty-title" id="empty-title">No models match your filters</h2>
+          <p class="empty-description" id="empty-description">
+            Try broadening your search terms or clearing one or more active filters.
+          </p>
+          <div class="empty-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-empty-reset">Reset all filters</button>
+          </div>
+        </section>
+
+        <!-- Pagination Bar -->
+        <footer class="pagination-bar" id="pagination-bar" hidden>
+          <div class="pagination-info" id="pagination-info"></div>
+          <div class="pagination-controls">
+            <label for="page-size-select" class="pagination-label">Rows:</label>
+            <select id="page-size-select" class="select-input select-xs">
+              <option value="25">25</option>
+              <option value="50" selected>50</option>
+              <option value="100">100</option>
+              <option value="1000">All</option>
+            </select>
+            <button type="button" class="btn btn-secondary btn-xs" id="btn-page-prev">Prev</button>
+            <span class="pagination-page" id="pagination-page">1 / 1</span>
+            <button type="button" class="btn btn-secondary btn-xs" id="btn-page-next">Next</button>
+          </div>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <!-- Floating Bulk Action Bar -->
+  <div class="bulk-bar" id="bulk-bar" hidden role="region" aria-label="Bulk actions">
+    <div class="bulk-bar-count">
+      <strong id="bulk-selected-count">0</strong> selected
+    </div>
+    <div class="bulk-bar-actions">
+      <button type="button" class="btn btn-primary btn-xs" id="btn-bulk-compare" disabled>
+        <span data-icon="columns-2"></span><span>Compare</span>
+      </button>
+      <button type="button" class="btn btn-secondary btn-xs" id="btn-bulk-copy-menu">
+        <span data-icon="copy"></span><span>Copy</span><span data-icon="chevron-down"></span>
+      </button>
+      <button type="button" class="btn btn-secondary btn-xs" id="btn-bulk-add-collection">
+        <span data-icon="folder-plus"></span><span>Add to collection</span>
+      </button>
+      <button type="button" class="btn btn-secondary btn-xs" id="btn-bulk-export-csv">
+        <span data-icon="download"></span><span>CSV</span>
+      </button>
+      <button type="button" class="btn btn-ghost btn-xs" id="btn-bulk-clear" aria-label="Clear selection" title="Clear selection">
+        <span data-icon="x"></span><span>Clear</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Slide-over Model Detail Drawer -->
+  <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+  <aside class="detail-drawer" id="detail-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-model-name" hidden>
+    <div class="drawer-header">
+      <div class="drawer-title-group">
+        <div class="drawer-provider-row" id="drawer-provider-row"></div>
+        <h2 class="drawer-title" id="drawer-model-name">—</h2>
+        <div class="drawer-id-row">
+          <code class="mono-id" id="drawer-model-id">—</code>
+          <button type="button" class="inline-copy-btn" id="drawer-copy-id" title="Copy model ID">
+            <span data-icon="copy"></span>
+          </button>
+        </div>
+      </div>
+      <div class="drawer-header-actions">
+        <button type="button" class="icon-btn" id="drawer-star-btn" title="Bookmark model" aria-label="Bookmark model">
+          <span data-icon="star"></span>
+        </button>
+        <button type="button" class="icon-btn" id="drawer-close-btn" title="Close drawer (Esc)" aria-label="Close detail drawer">
+          <span data-icon="x"></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="drawer-tabs" role="tablist">
+      <button type="button" class="tab-btn active" role="tab" data-drawer-tab="overview" id="tab-overview">Overview</button>
+      <button type="button" class="tab-btn" role="tab" data-drawer-tab="workspace" id="tab-workspace">Notes &amp; Lists</button>
+      <button type="button" class="tab-btn" role="tab" data-drawer-tab="code" id="tab-code">Snippets &amp; JSON</button>
+    </div>
+
+    <div class="drawer-body" id="drawer-body"></div>
+  </aside>
+
+  <!-- Generic Modal Backdrop -->
+  <div class="modal-backdrop" id="modal-backdrop" hidden></div>
+
+  <!-- Compare Models Modal -->
+  <div class="modal modal-xl" id="compare-modal" role="dialog" aria-modal="true" aria-labelledby="compare-modal-title" hidden>
+    <div class="modal-header">
+      <div>
+        <h2 class="modal-title" id="compare-modal-title">Compare Models</h2>
+        <p class="modal-subtitle">Side-by-side specification, pricing, thinking level, and estimated workload cost.</p>
+      </div>
+      <div class="modal-header-actions">
+        <button type="button" class="btn btn-secondary btn-xs" id="btn-compare-copy-md">
+          <span data-icon="copy"></span><span>Copy Markdown</span>
+        </button>
+        <button type="button" class="icon-btn icon-btn-sm" data-close-modal="compare-modal" aria-label="Close comparison">
+          <span data-icon="x"></span>
+        </button>
+      </div>
+    </div>
+    <div class="modal-body" id="compare-modal-body"></div>
+  </div>
+
+  <!-- Collection Create / Edit Modal -->
+  <div class="modal modal-sm" id="collection-modal" role="dialog" aria-modal="true" aria-labelledby="collection-modal-title" hidden>
+    <form id="collection-form" novalidate>
+      <div class="modal-header">
+        <h2 class="modal-title" id="collection-modal-title">New Collection</h2>
+        <button type="button" class="icon-btn icon-btn-sm" data-close-modal="collection-modal" aria-label="Close modal">
+          <span data-icon="x"></span>
+        </button>
+      </div>
+      <div class="modal-body form-stack">
+        <input type="hidden" id="collection-edit-id" value="" />
+        <div class="form-field">
+          <label for="collection-name-input" class="form-label">Name <span class="required">*</span></label>
+          <input type="text" id="collection-name-input" class="text-input" maxlength="80" placeholder="e.g., Production Coding Models" required />
+          <p class="field-error" id="collection-name-error" hidden></p>
+        </div>
+        <div class="form-field">
+          <label for="collection-desc-input" class="form-label">Description</label>
+          <input type="text" id="collection-desc-input" class="text-input" maxlength="240" placeholder="Optional note about this shortlist" />
+        </div>
+        <div class="form-field">
+          <span class="form-label">Accent Color</span>
+          <div class="color-swatches" id="collection-color-swatches">
+            <button type="button" class="swatch active" data-color="blue" aria-label="Blue"></button>
+            <button type="button" class="swatch" data-color="teal" aria-label="Teal"></button>
+            <button type="button" class="swatch" data-color="emerald" aria-label="Emerald"></button>
+            <button type="button" class="swatch" data-color="amber" aria-label="Amber"></button>
+            <button type="button" class="swatch" data-color="rose" aria-label="Rose"></button>
+            <button type="button" class="swatch" data-color="slate" aria-label="Slate"></button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost btn-sm" data-close-modal="collection-modal">Cancel</button>
+        <button type="submit" class="btn btn-primary btn-sm" id="collection-submit-btn">Create Collection</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Save Filter Preset Modal -->
+  <div class="modal modal-sm" id="preset-modal" role="dialog" aria-modal="true" aria-labelledby="preset-modal-title" hidden>
+    <form id="preset-form" novalidate>
+      <div class="modal-header">
+        <h2 class="modal-title" id="preset-modal-title">Save Filter Preset</h2>
+        <button type="button" class="icon-btn icon-btn-sm" data-close-modal="preset-modal" aria-label="Close modal">
+          <span data-icon="x"></span>
+        </button>
+      </div>
+      <div class="modal-body form-stack">
+        <p class="form-help">Saves your current search query, active filters, and sort order to your workspace.</p>
+        <div class="form-field">
+          <label for="preset-name-input" class="form-label">Preset Name <span class="required">*</span></label>
+          <input type="text" id="preset-name-input" class="text-input" maxlength="80" placeholder="e.g., Cheap 1M Reasoning Models" required />
+          <p class="field-error" id="preset-name-error" hidden></p>
+        </div>
+        <div class="preset-summary-box" id="preset-summary-box"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost btn-sm" data-close-modal="preset-modal">Cancel</button>
+        <button type="submit" class="btn btn-primary btn-sm">Save Preset</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Add Selected Models to Collection Modal -->
+  <div class="modal modal-sm" id="assign-collection-modal" role="dialog" aria-modal="true" aria-labelledby="assign-collection-title" hidden>
+    <div class="modal-header">
+      <h2 class="modal-title" id="assign-collection-title">Add to Collection</h2>
+      <button type="button" class="icon-btn icon-btn-sm" data-close-modal="assign-collection-modal" aria-label="Close modal">
+        <span data-icon="x"></span>
+      </button>
+    </div>
+    <div class="modal-body" id="assign-collection-body"></div>
+  </div>
+
+  <!-- Confirmation Dialog Modal -->
+  <div class="modal modal-xs" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title" hidden>
+    <div class="modal-header">
+      <h2 class="modal-title" id="confirm-modal-title">Confirm Action</h2>
+      <button type="button" class="icon-btn icon-btn-sm" data-close-modal="confirm-modal" aria-label="Cancel">
+        <span data-icon="x"></span>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p id="confirm-modal-message" class="confirm-text"></p>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-ghost btn-sm" data-close-modal="confirm-modal">Cancel</button>
+      <button type="button" class="btn btn-danger btn-sm" id="confirm-modal-accept">Delete</button>
+    </div>
+  </div>
+
+  <!-- Shared Floating Context / Copy Menu -->
+  <div class="context-menu" id="context-menu" role="menu" hidden></div>
+
+  <!-- Toast Notification Stack -->
+  <div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Modular ES Scripts -->
+  <script type="module" src="{% static 'models_hub/js/app.js' %}"></script>
+</body>
+</html>
